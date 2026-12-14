@@ -964,6 +964,8 @@ function ST.BoardsParts()
     local parts = {
         { name = "brd.side", obj = t.side },
         { name = "brd.side.raid", obj = t.side and t.side.buttons and t.side.buttons.raid },
+        { name = "brd.side.plan", obj = t.side and t.side.buttons and t.side.buttons.plan }, -- 1.0.3
+        { name = "brd.side.audit", obj = t.side and t.side.buttons and t.side.buttons.audit, opt = true, shownOnly = true },
         { name = "brd.view", obj = t.view },
         { name = "brd.footer", obj = t.footer, opt = true, shownOnly = true },
         { name = "brd.locked", obj = t.locked, opt = true, shownOnly = true },
@@ -1025,6 +1027,15 @@ local function StepBoards()
     end
     GH.db.profile.raidView = run.state.prevRaidView or "ready"
     GH:DrawBoardsTab()
+    if GH.RaidPlanParts and t and t.plan and not run.state.planDone then
+        -- 1.0.3: the Raid plan page (and, for officers, Sign-up paste and Addon check); looking sends nothing
+        run.state.planDone = true
+        run.state.planSent = GH.planStats.sent
+        run.state.auditAsked = GH.auditStats.asked
+        run.state.prevPlanMode = t.planMode
+        GH:ShowBoard("plan")
+        return Later(1, ST.StepRaidPlan)
+    end
     if GH.ShowGearPanel and GH:FeatureOn("gear") then
         -- 1.0.2: your own gear panel (read live, nothing asked or sent), then the settings tree
         GH:ShowGearPanel(GH:MyName())
@@ -1043,6 +1054,46 @@ local function StepBoards()
     NextMembers()
 end
 
+ST.StepBoardsAfterPlan = StepBoards -- one more pass (past the last view): gear panel, settings tree
+
+-- 1.0.3: Raid plan page -> (officers) Sign-up paste -> Addon check page -> back to Raid, then the rest of
+-- StepBoards (gear panel, settings tree). Nothing is clicked that sends: only pages shown and drawn.
+function ST.StepRaidPlan()
+    local t = GH.boardsTab
+    local step = run.state.planStep or 1
+    run.state.planStep = step + 1
+    local officer = GH.rosterReady and GH:IsOfficer(GH:MyName())
+    if step == 1 then
+        CheckGroup(GH:RaidPlanParts(), Win())
+        Count()
+        if officer then
+            t.planMode = "paste"
+            GH:DrawBoardsTab()
+            return Later(1, ST.StepRaidPlan)
+        end
+        run.state.planStep = 3
+        return ST.StepRaidPlan()
+    elseif step == 2 then
+        CheckGroup(GH:RaidPlanParts(), Win())
+        t.planMode = run.state.prevPlanMode or "groups"
+        if t.side.buttons.audit and t.side.buttons.audit:IsShown() then
+            GH:ShowBoard("audit")
+            return Later(1, ST.StepRaidPlan)
+        end
+        return ST.StepRaidPlan()
+    elseif step == 3 then
+        if t.audit:IsShown() then CheckGroup(GH:AuditParts(), Win()) end
+        Count()
+        if not officer and t.side.buttons.audit:IsShown() then Problem("RAIDTOOLS", "audit", "Addon check shown to a member") end
+        return ST.StepRaidPlan()
+    end
+    Count()
+    if GH.planStats.sent ~= run.state.planSent then Problem("RAIDTOOLS", "plan", "showing the page sent the plan") end
+    if GH.auditStats.asked ~= run.state.auditAsked then Problem("RAIDTOOLS", "audit", "showing the page started a check") end
+    GH:ShowBoard("raid")
+    return Later(1, ST.StepBoardsAfterPlan)
+end
+
 -- 1.0.2: the Settings tree: 9 groups, every older option key still there (saved settings unchanged).
 function ST.CheckSettingsTree()
     if not (GH.FlatOptions and GH.OPTION_GROUPS) then return end
@@ -1050,7 +1101,8 @@ function ST.CheckSettingsTree()
     local ok, flat = pcall(GH.FlatOptions, GH)
     if not ok or type(flat) ~= "table" then return Problem("OPT", "tree", "options table did not build") end
     for _, key in ipairs({ "debug", "autoActivity", "alertLfg", "profTooltip", "recipeLearnLine", "mapMinimap", "raidRole",
-        "shareGroup", "shareProf", "gearShare", "gearMarks", "gearTooltip", "officerRank", "minimapHide" }) do
+        "shareGroup", "shareProf", "gearShare", "gearMarks", "gearTooltip", "officerRank", "minimapHide",
+        "raidAnswerAudit", "mentionNote" }) do -- 1.0.3
         if not flat[key] then Problem("OPT", key, "missing from the settings tree") end
     end
     local n = 0

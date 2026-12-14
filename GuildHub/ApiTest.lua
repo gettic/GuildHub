@@ -673,6 +673,53 @@ Check("recitem", function()
 	end
 	return "none"
 end)
+-- 1.0.3 addons: the addon check's reads, by name only, on Guild Hub itself and one name nobody has
+-- (exists / loaded / version plain?); never the full addon list. "yyyy,own=v,miss=-" is normal.
+Check("addons", function()
+	local A = C_AddOns
+	if type(A) ~= "table" then return "-" end
+	local fns = Has(A, "DoesAddOnExist") .. Has(A, "GetAddOnInfo") .. Has(A, "IsAddOnLoaded") .. Has(A, "GetAddOnMetadata")
+	local own = GH.AuditReadAddon and GH:AuditReadAddon("GuildHub") or "?"
+	local miss = GH.AuditReadAddon and GH:AuditReadAddon("GuildHubNoSuchAddonZ") or "?"
+	return ("%s,own=%s,miss=%s"):format(fns, own:find("^%d") and "v" or own, miss)
+end)
+-- subgrp: in a raid, our own raid row's group number: plain / secret / nil (nothing printed by name)
+Check("subgrp", function()
+	if not (IsInRaid and IsInRaid()) then return "n" end
+	for i = 1, 40 do
+		local r = { pcall(GetRaidRosterInfo, i) }
+		if not r[1] then return "!" end
+		if r[2] ~= nil and not Secret(r[2]) and U.FullName(r[2]) == GH:MyName() then
+			return Secret(r[4]) and "secret" or (type(r[4]) == "number" and "plain" or "nil")
+		end
+	end
+	return "none"
+end)
+-- ejraid: the Adventure Guide's raid list (only with the Guide closed; the tier is put back): tiers and
+-- the current tier's raids and first raid's bosses, counts only
+Check("ejraid", function()
+	if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex and EJ_GetEncounterInfoByIndex) then return "-" end
+	local ej = _G.EncounterJournal
+	if type(ej) == "table" and ej.IsShown and ej:IsShown() then return "open" end
+	local okC, cur = pcall(EJ_GetCurrentTier)
+	local ok, tiers = Call(EJ_GetNumTiers)
+	if ok ~= true then return ok end
+	local raids, bosses, firstID = 0, 0, nil
+	for i = 1, 40 do
+		local okI, id = pcall(EJ_GetInstanceByIndex, i, true)
+		if not okI or not id then break end
+		raids = raids + 1
+		firstID = firstID or id
+	end
+	for j = 1, 20 do
+		if not firstID then break end
+		local okE, name = pcall(EJ_GetEncounterInfoByIndex, j, firstID)
+		if not okE or name == nil then break end
+		bosses = bosses + 1
+	end
+	if okC and type(cur) == "number" and not Secret(cur) then pcall(EJ_SelectTier, cur) end
+	return ("t%s,r%d,b%d"):format(tostring(tiers), raids, bosses)
+end)
 GH.API_CHECKS = checks
 
 -- Guild calendar events in the next 14 days (after OpenCalendar has loaded the data).

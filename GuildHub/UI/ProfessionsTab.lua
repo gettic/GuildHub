@@ -576,7 +576,16 @@ end
 
 function GH:DrawProfRows()
 	local tab = self.profTab
-	if not (tab and tab.rows) then return end
+	if not tab then return end
+	if not tab.rows then
+		-- ScrollBox path: refill the row frames on screen with their own data (Ask guild list label / state)
+		local box = tab.scrollBox
+		local ok, frames = pcall(function() return box and box.GetFrames and box:GetFrames() end)
+		for _, r in ipairs(ok and type(frames) == "table" and frames or {}) do
+			if r.ghRow and r.data then FillRow(r, r.data) end
+		end
+		return
+	end
 	for i, r in ipairs(tab.rows) do
 		local d = tab.data and tab.data[tab.offset + i]
 		r:SetShown(d ~= nil)

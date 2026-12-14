@@ -24,6 +24,17 @@ local OUT_STALE = REQ_TIMEOUT -- an answer not (further) sent for this long: the
 GH.BLOB_LIMITS = { RATE = RATE, REQ_GAP = REQ_GAP, REQ_TIMEOUT = REQ_TIMEOUT, BACKOFF = BACKOFF, CHUNK = CHUNK,
 	QUEUE_MAX = QUEUE_MAX, OUT_MAX = OUT_MAX, ASKER_GAP = ASKER_GAP }
 
+-- 1.0.3: BREQ / BLST belong to the message system itself (a core part), so the raid plan's kind "plan"
+-- (Features\RaidTools.lua) works while the gear viewer is switched off. Each kind still needs its own
+-- feature to be on (KindOn), so a switched-off feature neither asks nor answers.
+GH:RegisterFeature({
+	key = "blob", core = true,
+	messages = {
+		BREQ = { class = "normal", min = 3 }, -- one request at a time (paced here too)
+		BLST = { class = "bulk", min = 0 },   -- answers: paced here (bytes per second)
+	},
+})
+
 GH.blobKinds = {}
 GH.blobQueue, GH.blobOut, GH.blobParts, GH.blobBackoff, GH.blobAnswered = {}, {}, {}, {}, {}
 GH.blobStats = { asked = 0, answers = 0, same = 0, no = 0, got = 0, bad = 0, timeouts = 0, ignored = 0, stale = 0 }
@@ -182,7 +193,7 @@ GH.handlers.BREQ = function(self, sender, data, distribution, isSelf)
 	for _, a in ipairs(self.blobOut) do if a.to == sender and a.k == data.k then return end end
 	if #self.blobOut >= OUT_MAX then return end
 	self.blobAnswered[key] = now
-	local ok, payload = pcall(spec.build, self)
+	local ok, payload = pcall(spec.build, self, sender) -- 1.0.3: the asker (the raid plan answers raid members only)
 	if not ok or type(payload) ~= "string" or payload == "" or #payload > spec.maxBytes then
 		self.blobOut[#self.blobOut + 1] = { to = sender, k = data.k, o = data.o, no = true, at = now }
 		self.blobStats.no = self.blobStats.no + 1
@@ -252,9 +263,38 @@ GH.handlers.BLST = function(self, sender, data, distribution, isSelf)
 	pcall(spec.accept, self, sender, whole, h, false)
 end
 
--- Started and stopped by the features that use it (Features\Gear.lua).
+-- Started and stopped by the features that use it (Features\Gear.lua, 1.0.3 Features\RaidTools.lua).
+-- One 0.5 s job runs while any user is on (it lives under the first user's owner; when that one stops,
+-- the next user takes it over).
+GH.blobUsers = {}
 function GH:BlobStart(owner)
+	self.blobUsers[owner] = true
+	local cur = self.blobTicker
+	if cur and cur ~= owner and self.blobUsers[cur] then return end
+	self.blobTicker = owner
 	self:Every(owner, "blob", 0.5, function() GH:BlobTick() end)
+end
+
+-- A user stopped: its kinds' requests, answers and pieces are dropped; the job moves on or stops.
+function GH:BlobStop(owner, kind)
+	self.blobUsers[owner] = nil
+	if self.blobTicker == owner then
+		self:Cancel(owner, "blob")
+		self.blobTicker = nil
+		local nextOwner = next(self.blobUsers)
+		if nextOwner then self:BlobStart(nextOwner) end
+	end
+	if kind then self:BlobDropKind(kind) else self:BlobReset() end
+end
+
+function GH:BlobDropKind(kind)
+	self:BlobDropQueued(function(q) return q.k == kind end)
+	for i = #self.blobOut, 1, -1 do if self.blobOut[i].k == kind then table.remove(self.blobOut, i) end end
+	for k, b in pairs(self.blobParts) do
+		if type(k) == "string" and k:sub(-#kind - 1) == "\001" .. kind then self.blobParts[k] = nil end
+		if type(b) ~= "table" then self.blobParts[k] = nil end
+	end
+	if self.blobReq and self.blobReq.k == kind then self.blobReq = nil end
 end
 
 function GH:BlobReset()

@@ -40,6 +40,8 @@ The Recruiting page only shows when the Guild Recruiter is on. On Trial and Vete
 - A Boards tab with a Raid board: who is ready for a raid, lockouts, resistances, the raid makeup and tonight's raid.
 - A "Need a rez" status, with calm notes for healers.
 - A gear viewer: see what a guildmate wears, with marks for missing enchants (see [Gear](#gear)).
+- Raid plan tools on the Boards tab: a raid plan with jobs and groups, a sign-up paste, and an addon check (see [Raid tools](#raid-tools)).
+- A small note when someone writes your name in guild chat.
 
 ## Status board
 
@@ -79,7 +81,7 @@ The "My status" panel sits on the right of the Status page. At the top it shows 
 
 | Part | What it does |
 |---|---|
-| Status | No status, LFG, Need help, Farming, Leveling, Busy, Open to chat or Need a rez (only while dead, see below) |
+| Status | No status, LFG, Need help, Farming, Leveling, Busy, Open to chat, Need a rez (only while dead, see below) or PvP: queue with me |
 | Dungeon | Shows for LFG: pick the dungeon or raid |
 | Note box | A short note of up to 60 letters |
 | Lasts | 1, 2, 4 or 8 hours |
@@ -101,6 +103,8 @@ A new status lasts 1 hour. Changing the note or the dungeon keeps the time. Choo
 **I can help.** On a Need-help row, the Whisper button becomes "I can help". It is also on the Need-help note and in the name menu. It fills a whisper that quotes their note ("I can help: ..."). Nothing is sent until you press Enter. Once per person per minute.
 
 **Need a rez.** This status can only be set while you are dead. It clears itself when you are alive again, or after 10 minutes. Healers (priest, paladin, shaman, druid) who tick "Rez available" in My status get one small note per dead guildmate, with the zone. It never pops up in combat. Guild Hub never accepts a resurrection or casts anything for you.
+
+**PvP: queue with me.** A status for guildmates: it shows a PvP icon and lasts 2 hours (change it with "Lasts"). It is only a text. It never queues anyone.
 
 ## Name menu
 
@@ -199,13 +203,15 @@ For about 20 seconds after login (or after leaving a dungeon) you see "checking 
 
 **Suggest to officers.** Right-click a player outside the guild and pick "Suggest to officers". You can also pick up to 4 players from your own group under "Suggest from your group" on the Overview page. Only the name and a class/role tag go to one online officer with Guild Hub. You can suggest 3 players a day, and the same player once a week. Not in combat or instances.
 
-**Officer lists** (officers only). Prospects (status new, contacted, trial, no or joined) and Don't invite. Right-click a player outside the guild: the "Guild Hub" group in the menu has Invite to guild, Add to prospects and Don't invite. The lists hold only a name, a status, the date and which officer set it. They are:
+**Officer lists** (officers only). Prospects (status new, contacted, trial, no or joined) and Don't invite. Right-click a player outside the guild: the "Guild Hub" group in the menu has Invite to guild, Add to prospects and Don't invite. The lists hold only a name, a status, the date and which officer set it. Don't invite also holds a reason for each name. They are:
 
 - shared in officer chat only, and synced between officers at login
-- deleted after 30 days
+- deleted after 30 days (except Don't invite names with "Keep" ticked: those stay until an officer removes them)
 - removed from a computer whose player is no longer an officer
 
 "Clear list" needs a second click while it counts down.
+
+On Don't invite, the add row has a name, a "Keep" tick and a reason. Hover a name to see its reason. When a name on the list joins the guild or is in your group, officers get a note and a chat line, with an "Open list" button. This stays on your screen.
 
 **Invite to guild** (officers only). One click sends one invite. At most 10 per hour, once per player per 7 days, and never someone on Don't invite. If the game blocks it, `/ginvite Name` is put in your chat box; press Enter to send it.
 
@@ -219,7 +225,7 @@ For about 20 seconds after login (or after leaving a dungeon) you see "checking 
 
 ## Boards
 
-Click the Boards tab for the Raid board. A "View" menu switches between five views. Click a column title to sort by it; click again to reverse.
+Click the Boards tab for the Raid board. A list on the left has Raid, Raid plan and (for officers) Addon check. On the Raid page, a "View" menu switches between five views. Click a column title to sort by it; click again to reverse.
 
 | View | What it shows |
 |---|---|
@@ -236,6 +242,18 @@ For offline guildmates you see their role, attunement and lockouts. The list can
 **Tonight.** Shows the next guild event from the game calendar, with Sign up, Tentative and Decline buttons (one click, one answer). It also shows sign-up counts by role. These are read from the calendar when you open the view or press Refresh, at most every 10 seconds. While you are in a raid, a summon queue lists who isn't at the raid yet (warlocks first). You can tick "Need a summon", "I can click the portal" and "Late 15 min" on My status. These end by themselves after 6 hours, or when you leave the raid.
 
 **Combat log.** Inside a raid, a reminder with a "Start logging" button shows, only if the game allows it. One click starts the log. It never starts by itself.
+
+## Raid tools
+
+Officers write a raid plan and check addons on the Boards tab. Everyone can read a plan an officer sends.
+
+**Raid plan.** Pick the raid (Onyxia's Lair, Hyjal Summit, Barrow Deeps or "Other raid"). Officers add bosses (up to 12) and up to 8 jobs for each boss. A job says who (everyone, tanks, healers, dps, a group 1-8, a class or a name) and what to do. "Journal" fills an empty boss list from the Adventure Guide. "Fill by role" and clicking a name, then a place, set up the 8 groups of 5. The groups are only a plan: nobody is moved. Your plan is kept on your PC.
+
+Press "Send to raid" to send the plan once to your raid. Only raid members with Guild Hub get it, and it is never sent to the whole guild. It works only in a raid group, outside combat and outside instances (send it before you zone in). Raid members see "Your assignments": their group and their jobs. Someone who joins or reloads later gets the plan by itself for 4 hours after it was sent.
+
+**Sign-up paste** (officers). Click "Sign-up paste" in the Raid plan page, paste a sign-up list from Discord and click Match. Names are matched to your guild list. You see who is in the raid, online, offline or not in the guild, and counts per role. "Invite" sends one invite per click. Nothing is posted, sent or saved.
+
+**Addon check** (officers). Officers keep a list of up to 20 addon folder names, each with an optional lowest version. The list is shared between officers in officer chat. "Check addons" asks the online guildmates with Guild Hub once, at most once every 5 minutes. Each one answers only the officer who asked, by whisper, and only about the listed addons (version, missing or switched off). The results stay on the officer's screen for that session. A player can opt out in Settings > Raid > "Answer officers' addon checks": the officer then sees "opted out".
 
 ## Gear
 
@@ -308,6 +326,8 @@ Click the gear button in the title bar of the `/ghub` window (left of the "-"), 
 
 **What I share.** This is at the top of Settings. It has one line each for your position, your professions, your group size, your raid info, your gear and your hearthstone location. Each line says "off = you also can't see others'" (see Fair trade). Trial and Veteran accounts can't share, so these lines are locked for them.
 
+**Name mention.** "Note when my name is mentioned" (Settings > Status board, on by default) shows a small note when someone writes your name, or the name of one of your characters, in guild chat (officers also in officer chat). It never shows in instances and never replies.
+
 **Features.** The Features section lets you switch Professions, the Guild map, the Gear viewer and the Guild Recruiter on or off for yourself, and turn "Keep guild history on this computer" on or off (on by default). Officers can also switch a part off for the whole guild. They can only switch things off, never on, and the switch stops counting if they lose their officer rank.
 
 **Guild history.** With "Keep guild history on this computer" on, Guild Hub saves these on your computer only. Nothing is sent to anyone:
@@ -364,9 +384,11 @@ The addon lives in `GuildHub\`. Files are loaded in this order (see `GuildHub_Fo
 | `Blob.lua` | Per-member lists asked for only when someone looks (used by the gear viewer) |
 | `Features\Raid.lua` | Raid check: reading and sharing raid info, board rows, makeup |
 | `Features\RaidNight.lua` | Raid night: calendar answers, summon queue, ticks, Need a rez notes, "New in" card |
+| `Features\RaidTools.lua` | Raid tools: the raid plan, sign-up paste and addon check |
 | `Features\Gear.lua` | Gear viewer: reading and sharing gear, missing enchants, Check enchants |
 | `Features\Crafters.lua` | Ask guild list and the "Could learn this" tooltip line |
 | `UI\Widgets.lua` | Buttons, text boxes and the alert note |
+| `Features\Mention.lua` | The name mention note |
 | `UI\ItemButton.lua` | The item button (tooltip, shift-click, missing-enchant mark) |
 | `UI\Toasts.lua` | The pop-up note queue: quiet rules, pause and the counts on tabs |
 | `UI\MainFrame.lua` | The window, its tabs, the gear button and the minimap button |
@@ -384,6 +406,7 @@ The addon lives in `GuildHub\`. Files are loaded in this order (see `GuildHub_Fo
 | `UI\MapTab.lua` | The Map tab ("Who is where") |
 | `UI\Table.lua` | Sortable tables |
 | `UI\BoardsTab.lua` | The Boards tab (Raid board) |
+| `UI\RaidPlanPage.lua` | The Boards tab's Raid plan and Addon check pages |
 | `UI\GearPanel.lua` | The gear panel |
 | `Options.lua` | Settings (the Settings page in the window and the Options page) |
 | `ApiTest.lua` | The `/ghub test api` check |

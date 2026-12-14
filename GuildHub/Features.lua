@@ -40,10 +40,18 @@ function GH:RegisterFeature(f)
 	end
 	self.features[f.key] = f
 	self.featureOrder[#self.featureOrder + 1] = f.key
-	for mtype, m in pairs(f.messages or {}) do
+	self:AddFeatureMessages(f.key, f.messages)
+	if self.started then self:ApplyFeatures() end -- registered late (tests): start it like the others
+	return f
+end
+
+-- Message types of a feature (RegisterFeature, or a later file that adds to an existing feature:
+-- 1.0.3 Features\RaidTools.lua adds AUDQ / AUDA / AUDL / RPLN to the raid feature).
+function GH:AddFeatureMessages(key, messages)
+	for mtype, m in pairs(messages or {}) do
 		assert(not self.msgTypes[mtype], "message type used twice: " .. mtype)
 		self.msgTypes[mtype] = {
-			owner = f.key, class = CLASSES[m.class] and m.class or "normal",
+			owner = key, class = CLASSES[m.class] and m.class or "normal",
 			min = m.min or 5, keep = m.keep and true or false, latest = m.latest and true or false,
 			-- 0.4.0-b2: gate(GH, data, target) -> may it leave now? (checked when asked, again before the
 			-- real send); onSend(GH, item) is told when it really leaves (POS: privacy counters)
@@ -52,10 +60,10 @@ function GH:RegisterFeature(f)
 			urgent = type(m.urgent) == "function" and m.urgent or nil,
 			-- R2: officer = true → sent on the OFFICER channel and accepted only from it (Comm.lua)
 			officer = m.officer == true or nil,
+			-- 1.0.3: raid = true → sent on the RAID channel and accepted only from it (Comm.lua)
+			raid = m.raid == true or nil,
 		}
 	end
-	if self.started then self:ApplyFeatures() end -- registered late (tests): start it like the others
-	return f
 end
 
 -- Defaults of every feature merged into the base defaults (Store.lua, before AceDB starts).

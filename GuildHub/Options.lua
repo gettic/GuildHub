@@ -202,6 +202,14 @@ local function AddRaidOptions(args)
 		get = function() return GH.db.profile.newInCard ~= false end,
 		set = function(_, v) GH.db.profile.newInCard = v and true or false end,
 	}
+	-- 1.0.3 A1 (Features\RaidTools.lua): opt out of officers' addon checks (they then see "opted out")
+	args.raidAnswerAudit = {
+		type = "toggle", order = 19.565, width = "full",
+		name = L.OPT_AUDIT, desc = L.OPT_AUDIT_DESC,
+		get = function() return GH.db.profile.answerAudit ~= false end,
+		set = function(_, v) GH.db.profile.answerAudit = v and true or false end,
+		disabled = off,
+	}
 end
 
 -- 1.0.2 Gear group (Features\Gear.lua): the same share switch as in What I share, the marks, the hover line.
@@ -247,10 +255,10 @@ local TOP_KEYS = { intro = true, guide = true, minimapHide = true }
 local GROUP_OF = {
 	shareInfo = "share",
 	autoActivity = "board", autoActivityInfo = "board", alertLfg = "board", alertHelp = "board", toastBudget = "board",
-	pauseAlerts = "board", muted = "board", mutedNone = "board", showNoAddon = "board",
+	pauseAlerts = "board", muted = "board", mutedNone = "board", showNoAddon = "board", mentionNote = "board",
 	profTooltip = "prof", recipeLearnLine = "prof",
 	mapMinimap = "map", mapHideAfk = "map", mapFindLines = "map",
-	raidRole = "raid", raidRez = "raid", raidNewIn = "features",
+	raidRole = "raid", raidRez = "raid", raidNewIn = "features", raidAnswerAudit = "raid",
 	recruitToasts = "recruit", recruitSpot = "recruit",
 	debug = "debug",
 }
@@ -366,6 +374,13 @@ BuildOptionsBase = function()
 				name = L.OPT_ALERT_HELP, desc = L.OPT_ALERT_HELP_DESC,
 				get = function() return GH.db.profile.alerts.help end,
 				set = function(_, v) GH.db.profile.alerts.help = v end,
+			},
+			-- 1.0.3 N1 (Features\Mention.lua)
+			mentionNote = {
+				type = "toggle", order = 15.05, width = "full",
+				name = L.OPT_MENTION, desc = L.OPT_MENTION_DESC,
+				get = function() return GH.db.profile.mentionNote ~= false end,
+				set = function(_, v) GH.db.profile.mentionNote = v and true or false end,
 			},
 			-- 1.0.0-beta.1 calm alerts (UI\Toasts.lua)
 			toastBudget = {

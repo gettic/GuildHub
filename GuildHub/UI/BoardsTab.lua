@@ -560,17 +560,20 @@ end
 function GH:BuildBoardsTab(page)
 	local tab = { page = page }
 	self.boardsTab = tab
-	tab.side = W.SideList(page, { { key = "raid", label = L.BOARDS_RAID } }, function(key) GH:ShowBoard(key) end)
+	-- 1.0.3: "Raid plan" (everyone) and "Addon check" (officers only; hidden for members) under Raid
+	tab.side = W.SideList(page, { { key = "raid", label = L.BOARDS_RAID }, { key = "plan", label = L.BOARDS_PLAN },
+		{ key = "audit", label = L.BOARDS_AUDIT } }, function(key) GH:ShowBoard(key) end)
 	tab.side:SetPoint("TOPLEFT", 2, 0)
 	tab.side:SetPoint("BOTTOMLEFT", 2, 24)
 	tab.side:SetWidth(SIDE_W)
 	tab.more = W.Text(tab.side, "GameFontDisableSmall", L.BOARDS_MORE)
-	tab.more:SetPoint("TOPLEFT", 12, -44)
+	tab.more:SetPoint("TOPLEFT", 12, -104)
 	tab.more:SetWidth(SIDE_W - 20)
 	tab.more:SetWordWrap(true)
 	BuildToolbar(tab, page)
 	BuildRaidPage(tab, page)
 	BuildTonight(tab, page)
+	if GH.BuildRaidPlanPages then GH:BuildRaidPlanPages(tab, page) end -- UI\RaidPlanPage.lua
 	-- while shown: redraw every 10 s (lockout timers, durability); the guild list every 15 s
 	page:SetScript("OnUpdate", function(_, elapsed)
 		tab.tick = (tab.tick or 0) + elapsed
@@ -592,7 +595,7 @@ function GH:ShowBoard(key)
 	local tab = self.boardsTab
 	if not tab then return end
 	tab.side:Select(key or "raid")
-	if self.db.profile.raidView == "tonight" then self:RefreshTonight("open") end
+	if (key or "raid") == "raid" and self.db.profile.raidView == "tonight" then self:RefreshTonight("open") end
 	self:DrawBoardsTab()
 end
 
@@ -745,7 +748,15 @@ function GH:DrawBoardsTab(keepPlace)
 	for _, v in ipairs(VIEWS) do if v == view then okView = true end end
 	if not okView then view = "ready"; p.raidView = view end
 	if not tab.side.selected then tab.side:Select("raid") end
+	-- 1.0.3: the Raid plan / Addon check pages replace the whole Raid board (toolbar, table, footer)
+	local other = self.DrawRaidPlanPages and self:DrawRaidPlanPages(tab, tab.side.selected) or false
+	for _, part in ipairs({ tab.toolbar, tab.inset, tab.footer }) do part:SetShown(not other) end
+	if other then
+		tab.tonight:Hide(); tab.checkEnch:Hide()
+		return
+	end
 	DrawToolbar(self, tab, view)
+	if self.DrawMyPlanButton then self:DrawMyPlanButton(tab, view) end
 	local on = self:FeatureOn("raid")
 	local locked = LOCKED_VIEWS[view] and not self:CanUse("raid")
 	DrawCheckEnch(self, tab, view, locked)

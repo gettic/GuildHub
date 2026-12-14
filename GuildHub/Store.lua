@@ -175,6 +175,11 @@ function GH:RepairSaved()
 	if self.RepairGearSaved then
 		for _, name in ipairs(self:RepairGearSaved(db)) do fixed[#fixed + 1] = name end
 	end
+	-- 1.0.3 answerAudit / mentionNote (Features\RaidTools.lua); the officers' audit list and raid plans
+	-- (gdb.audit, gdb.raidPlans) are cleaned when first read (damaged entries dropped, good ones kept)
+	if self.RepairRaidToolsSaved then
+		for _, name in ipairs(self:RepairRaidToolsSaved(db)) do fixed[#fixed + 1] = name end
+	end
 	for _, name in ipairs(fixed) do
 		self:Debug("repaired saved setting %s", name)
 	end

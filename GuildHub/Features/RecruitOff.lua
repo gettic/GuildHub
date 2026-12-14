@@ -101,11 +101,19 @@ GH.RecruitCanOfficerChat = CanOfficerChat
 -- trial = {[name] = {e, ts, by}} (R3: e = trial end),
 -- del = {["p:Name"] = ts}, cut = {p = ts, d = ts, ...} (a list cleared at ts) }
 ------------------------------------------------------------------------
-local function CleanRow(l, n, row, cut)
+local DNI_REASON = 40 -- 1.0.3 N8: a short reason, officers only (never shown to the listed player)
+GH.DNI_REASON_MAX = DNI_REASON
+
+-- 1.0.3 N8: hardCut = a list's "cleared at" time; a kept Don't-invite row (k = 1) is not pruned after 30 days.
+local function CleanRow(l, n, row, cut, hardCut)
 	if type(row) ~= "table" or not U.ValidName(n) then return nil end
 	local ts, by = U.ValidTime(row.ts), U.ValidName(row.by)
-	if not ts or not by or ts < cut then return nil end
-	if l == "p" then
+	if not ts or not by then return nil end
+	local kept = l == "d" and row.k == 1
+	if ts < cut and not (kept and ts > (hardCut or 0)) then return nil end
+	if l == "d" then
+		return { ts = ts, by = by, k = kept and 1 or nil, rs = U.CleanText(row.rs, DNI_REASON) }
+	elseif l == "p" then
 		if not STATUS_OK[row.s] then return nil end
 		return { s = row.s, ts = ts, by = by }
 	elseif l == "g" then
@@ -123,14 +131,17 @@ local function CleanRow(l, n, row, cut)
 	return { ts = ts, by = by }
 end
 
--- Trims a list to its max (the oldest go first).
+-- Trims a list to its max (the oldest go first; 1.0.3: kept Don't-invite rows only after all others).
 local function Trim(list, max)
 	local n = 0
 	for _ in pairs(list) do n = n + 1 end
 	while n > max do
-		local oldName, oldTs
+		local oldName, oldTs, oldKept
 		for name, row in pairs(list) do
-			if not oldTs or row.ts < oldTs then oldName, oldTs = name, row.ts end
+			local kept = row.k == 1 -- a Don't-invite keep (suggestions' k is a class word, never 1)
+			if not oldName or (oldKept and not kept) or (kept == oldKept and row.ts < oldTs) then
+				oldName, oldTs, oldKept = name, row.ts, kept
+			end
 		end
 		list[oldName] = nil
 		n = n - 1
@@ -150,7 +161,7 @@ function GH:CleanOffData(off)
 		local dst = {}
 		local cut = math.max(KeepFrom(l), off.cut[l] or 0)
 		for n, row in pairs(src) do
-			local r = CleanRow(l, n, row, cut)
+			local r = CleanRow(l, n, row, cut, off.cut[l])
 			if r then dst[n] = r end
 		end
 		Trim(dst, LIST_MAX[l])
@@ -207,7 +218,8 @@ function GH:ApplyOffRow(off, row, own)
 	-- beta.4 test: a quick second edit is sent 1 s ahead (Edit); a received time up to AHEAD_OK ahead
 	-- is kept as it is, so the later edit wins everywhere (old clients still clamp: no harm)
 	if ts > now + (own and 120 or AHEAD_OK) then shift = ts - now; ts = now end
-	if ts < KeepFrom(l) then return false end
+	-- 1.0.3 N8: a kept Don't-invite row (k = 1) is older than 30 days on purpose
+	if ts < KeepFrom(l) and not (l == "d" and row.k == 1 and not row.x and not row.c) then return false end
 	local cut = off.cut[l] or 0
 	if row.c == true then
 		if ts <= cut then return false end
@@ -228,7 +240,7 @@ function GH:ApplyOffRow(off, row, own)
 	if (off.del[key] or 0) >= ts or (cur and cur.ts >= ts) then return false end
 	local e = row.e
 	if l == "t" and type(e) == "number" then e = e - shift end -- a clamped time moves the end with it
-	local new = CleanRow(l, n, { s = row.s, ts = ts, by = by, fr = row.fr, k = row.k, ro = row.ro, e = e }, 0)
+	local new = CleanRow(l, n, { s = row.s, ts = ts, by = by, fr = row.fr, k = row.k, ro = row.ro, e = e, rs = row.rs }, 0)
 	if not new then return false end
 	list[n] = new
 	off.del[key] = nil
@@ -274,17 +286,83 @@ function GH:RemoveProspect(name)
 	return Edit({ l = "p", n = n, x = true })
 end
 
--- Don't invite: also takes them off Prospects.
-function GH:SetDontInvite(name, on)
+-- Don't invite: also takes them off Prospects. 1.0.3 N8: keep = "Keep until removed" (k = 1, not pruned
+-- after 30 days), reason = a short note for officers. Adding a name that is already listed keeps its
+-- reason / keep unless new ones are given.
+function GH:SetDontInvite(name, on, keep, reason)
 	local n = Key(name)
 	if not n then return false, "name" end
 	if on then
 		local off = self:RecruitOff()
 		if off and off.pros[n] then self:RemoveProspect(n) end
 		if off and off.sug and off.sug[n] then self:RemoveSuggestion(n) end
-		return Edit({ l = "d", n = n })
+		local cur = off and off.dni[n]
+		local rs = U.CleanText(reason, DNI_REASON) or (cur and cur.rs) or nil
+		local k
+		if keep == nil then k = cur and cur.k or nil else k = keep and 1 or nil end
+		return Edit({ l = "d", n = n, k = k, rs = rs })
 	end
 	return Edit({ l = "d", n = n, x = true })
+end
+
+-- The row's "Keep until removed" tick (a new row time: shared like any edit).
+function GH:SetDniKeep(name, keep)
+	local off = self:RecruitOff()
+	local n = Key(name)
+	local cur = off and n and off.dni[n]
+	if not cur then return false, "none" end
+	if (cur.k == 1) == (keep and true or false) then return false, "same" end
+	return Edit({ l = "d", n = n, k = keep and 1 or nil, rs = cur.rs })
+end
+
+------------------------------------------------------------------------
+-- 1.0.3 N8 warnings (officers): a Don't-invite name (kept or the normal 30-day rows) joins the guild or
+-- your group -> one chat line + one officer note, once per name and place per session. Local only: no
+-- kick, no uninvite, no post, no whisper (tos).
+------------------------------------------------------------------------
+GH.dniStats = { guild = 0, group = 0 }
+GH.dniWarned = {}
+
+function GH:DniWarn(name, where)
+	if not On() or not IAmOfficer() then return false end
+	local off = self:RecruitOff()
+	local n = Key(name)
+	local row = off and n and off.dni[n]
+	if not row then return false end
+	local key = where .. ":" .. n
+	if self.dniWarned[key] then return false end
+	self.dniWarned[key] = true
+	self.dniStats[where] = (self.dniStats[where] or 0) + 1
+	local short = U.ShortName(n)
+	local reason = row.rs or L.DNI_NO_REASON
+	local by = L.DNI_BY:format(U.ShortName(row.by), U.Ago(Now() - row.ts))
+	self:Msg(L.DNI_WARN_LINE, short, reason, where == "guild" and L.DNI_WHERE_GUILD or L.DNI_WHERE_GROUP)
+	if self.QueueToast then
+		self:QueueToast({
+			kind = "dni", tab = "members", tall = true,
+			title = where == "guild" and L.DNI_TOAST_GUILD or L.DNI_TOAST_GROUP,
+			text = L.DNI_TOAST_TEXT:format(short, reason, by),
+			action = { text = L.DNI_OPEN, fn = function() if GH.OpenRecruitPage then GH:OpenRecruitPage("officer") end end },
+		})
+	end
+	return true
+end
+
+-- Status.lua OnGroupChanged: anyone on the list in our party / raid now?
+function GH:DniGroupCheck()
+	if not On() or not IAmOfficer() then return end
+	local off = self:RecruitOff()
+	if not off or not next(off.dni) then return end
+	for name in pairs(self.myGroup or {}) do
+		if off.dni[name] then self:DniWarn(name, "group") end
+	end
+end
+
+function GH:DniKeptCount()
+	local off = self:RecruitOff()
+	local n = 0
+	for _, r in pairs(off and off.dni or {}) do if r.k == 1 then n = n + 1 end end
+	return n
 end
 
 function GH:ClearOffList(l)
@@ -376,7 +454,7 @@ function GH:OffRows(l)
 	local out = {}
 	if not off or not LISTS[l] then return out end
 	for n, r in pairs(off[LISTS[l]] or {}) do
-		out[#out + 1] = { name = n, s = r.s, ts = r.ts, by = r.by, fr = r.fr, k = r.k, ro = r.ro, e = r.e }
+		out[#out + 1] = { name = n, s = r.s, ts = r.ts, by = r.by, fr = r.fr, k = r.k, ro = r.ro, e = r.e, rs = r.rs }
 	end
 	if l == "t" then
 		table.sort(out, function(a, b) if a.e ~= b.e then return a.e < b.e end return a.name < b.name end)
@@ -423,7 +501,7 @@ function GH:OffSyncRows(since, paged)
 		if (off.cut[l] or 0) > since then rows[#rows + 1] = { l = l, c = true, ts = off.cut[l], by = self:MyName() } end
 		for n, r in pairs(off[key]) do
 			if r.ts > since then
-				rows[#rows + 1] = { l = l, n = n, s = r.s, ts = r.ts, by = r.by, fr = r.fr, k = r.k, ro = r.ro, e = r.e }
+				rows[#rows + 1] = { l = l, n = n, s = r.s, ts = r.ts, by = r.by, fr = r.fr, k = r.k, ro = r.ro, e = r.e, rs = r.rs }
 			end
 		end
 	end
@@ -831,7 +909,8 @@ function GH:RecruitOffSelfTest(api)
 	local keep, nP, nD, nG, nT = KeepFrom("p"), 0, 0, 0, 0
 	if off then
 		for _, row in pairs(off.pros) do nP = nP + 1; if row.ts < keep then api.Problem("RECRUIT", "offdata", "a prospect older than 30 days") break end end
-		for _, row in pairs(off.dni) do nD = nD + 1; if row.ts < keep then api.Problem("RECRUIT", "offdata", "a don't-invite row older than 30 days") break end end
+		-- 1.0.3 N8: kept rows (k = 1) may be older; the others not
+		for _, row in pairs(off.dni) do nD = nD + 1; if row.ts < keep and row.k ~= 1 then api.Problem("RECRUIT", "offdata", "a don't-invite row older than 30 days") break end end
 		api.Count()
 		for _, row in pairs(off.sug) do
 			nG = nG + 1
@@ -849,9 +928,11 @@ function GH:RecruitOffSelfTest(api)
 	api.Count()
 	if self.recruitMenuHooked and self.offStats.menuHooks > #MENU_TAGS then api.Problem("RECRUIT", "menu", "menu hooked twice") end
 	local c = self:InviteCaps()
-	api.Info(("recruit off officer=%s pros=%d dni=%d sug=%d trial=%d inv=%d/%dh menu=%d ochat=%s heard=%d/%d"):format(
+	-- 1.0.3 N8: "dni kept= warned=guild/group" at the end of the same line
+	api.Info(("recruit off officer=%s pros=%d dni=%d sug=%d trial=%d inv=%d/%dh menu=%d ochat=%s heard=%d/%d dni kept=%d warned=%d/%d"):format(
 		IAmOfficer() and "y" or "n", nP, nD, nG, nT, #c.invHour, INVITE_PER_HOUR, self.offStats.menuHooks,
-		CanOfficerChat() and "y" or "n", self.offStats.roff, self.offStats.rods))
+		CanOfficerChat() and "y" or "n", self.offStats.roff, self.offStats.rods,
+		self:DniKeptCount(), self.dniStats.guild or 0, self.dniStats.group or 0))
 end
 
 GH.handlers.ROFF = HandleOff

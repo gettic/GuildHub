@@ -445,6 +445,7 @@ function GH:InitRaid()
 	OnZone()
 	self:RaidScan()
 	if self.InitRaidNight then self:InitRaidNight() end -- Features\RaidNight.lua
+	if self.InitRaidTools then self:InitRaidTools() end -- 1.0.3 Features\RaidTools.lua
 end
 
 function GH:StopRaid()
@@ -452,6 +453,7 @@ function GH:StopRaid()
 	self:Off("raid")
 	self:Cancel("raid")
 	if self.StopRaidNight then self:StopRaidNight() end
+	if self.StopRaidTools then self:StopRaidTools() end
 	if self.RefreshBoardsTab then self:RefreshBoardsTab() end
 end
 
@@ -643,7 +645,8 @@ GH:RegisterFeature({
 	key = "raid", name = "OPT_FEAT_RAID",
 	defaults = {
 		profile = { raidView = "ready", raidSort = { key = "durability" }, raidOnly60 = true, raidHideOffline = true,
-			raidMakeup60 = true, newInCard = true, loggerBlocked = false },
+			raidMakeup60 = true, newInCard = true, loggerBlocked = false,
+			answerAudit = true }, -- 1.0.3: answer officers' addon checks (Features\RaidTools.lua; opt-out)
 	},
 	enable = function() GH:InitRaid() end,
 	disable = function() GH:StopRaid() end,
@@ -656,7 +659,10 @@ GH:RegisterFeature({
 		rs = Field("rs", 3),
 		lk = { get = Getter("lk"), clean = Clean.lk, prio = 2, store = function(_, v) if v then GH:NoteResets(v) end end },
 	},
-	selftest = function(api) if GH.RaidSelfTest then GH:RaidSelfTest(api) end end,
+	selftest = function(api)
+		if GH.RaidSelfTest then GH:RaidSelfTest(api) end
+		if GH.RaidToolsSelfTest then GH:RaidToolsSelfTest(api) end -- 1.0.3 officer raid tools
+	end,
 })
 
 -- Fair trade: no Raid info shared = no one's Raid info shown to you (Makeup stays: guild list).

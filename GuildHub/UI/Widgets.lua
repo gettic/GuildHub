@@ -284,6 +284,31 @@ function W.DungeonIconArt(kind)
 	return nil
 end
 
+-- 1.0.3: the PvP night status icon (a Blizzard battleground / PvP icon by name; atlas only when the game
+-- has it, else the crossed-swords icon file when the game knows it, else no icon: the text says "PvP").
+W.ART.presetIcon = {
+	pvp = { atlases = { "questlog-questtypeicon-pvp", "QuestLog-QuestTypeIcon-PvP" }, file = "Interface\\Icons\\Ability_DualWield" },
+}
+local presetMarkup = {}
+function W.PresetIconArt(p)
+	local a = W.ART.presetIcon[p]
+	if not a then return nil end
+	for _, name in ipairs(a.atlases or {}) do
+		if W.HasAtlas(name) then return "atlas", name end
+	end
+	if a.file and HasFile(a.file) then return "file", a.file end
+	return nil
+end
+function W.PresetIconMarkup(p)
+	if presetMarkup[p] == nil then
+		local kind, art = W.PresetIconArt(p)
+		if kind == "atlas" then presetMarkup[p] = "|A:" .. art .. ":14:14|a"
+		elseif kind == "file" then presetMarkup[p] = "|T" .. art .. ":14:14|t"
+		else presetMarkup[p] = false end
+	end
+	return presetMarkup[p] or nil
+end
+
 -- Which art a tick state gets: "atlas", name / "file", path / "text", sign.
 function W.GuideArt(state)
 	local g = W.ART.guide[state] or W.ART.guide.off
@@ -794,6 +819,7 @@ function GH:ShowToast(sender, text, e)
 		t.text = W.Text(t, "GameFontHighlight")
 		t.text:SetPoint("TOPLEFT", 10, -28)
 		t.text:SetPoint("RIGHT", -10, 0)
+		t.text:SetWordWrap(true) -- 1.0.3: two-line notes (mention, Don't invite) on a taller note
 		-- 1.0.0-beta.1 "I can help" on a Need-help note (fills a whisper; Features\Actions.lua)
 		t.canHelp = W.Button(t, L.BTN_CANHELP, 84, 22)
 		t.canHelp:SetPoint("BOTTOMLEFT", 10, 8)
@@ -815,6 +841,15 @@ function GH:ShowToast(sender, text, e)
 			GH:Mute(t.sender)
 			t:Hide()
 		end)
+		-- 1.0.3: one action button for notes about a name (Don't invite: "Open list"); no whisper / mute there
+		t.action = W.Button(t, "", 100, 22)
+		t.action:SetPoint("BOTTOMLEFT", 10, 8)
+		t.action:SetScript("OnClick", function()
+			local fn = t.actionFn
+			t:Hide()
+			if type(fn) == "function" then pcall(fn) end
+		end)
+		t.action:Hide()
 		t.close = W.TitleButton(t, "close")
 		t.close:SetPoint("TOPRIGHT", 2, 2)
 		-- 0.6.0-beta.3: right-click the note = the name menu for its sender (UI\NameMenu.lua)
@@ -834,7 +869,12 @@ function GH:ShowToast(sender, text, e)
 	-- 1.0.1: the title follows the kind ("Need a rez"); a plain FontString, no secure button anywhere
 	t.title:SetText((e and type(e.title) == "string" and e.title) or L.TOAST_TITLE)
 	t.text:SetText(text) -- already cleaned (no colour, link or texture codes)
-	local person = sender ~= nil and t.kind ~= "test"
+	local action = e and type(e.action) == "table" and e.action or nil
+	t.actionFn = action and action.fn or nil
+	t.action:SetShown(action ~= nil)
+	if action then t.action:SetLabel(action.text or "") end
+	t:SetHeight((e and e.tall) and 92 or 74)
+	local person = sender ~= nil and t.kind ~= "test" and not action
 	local help = person and t.kind == "help"
 	t.canHelp:SetShown(help)
 	if help then

@@ -467,15 +467,12 @@ end
 GH:RegisterFeature({
 	key = "gear", name = "OPT_FEAT_GEAR",
 	defaults = { profile = { shareGear = true, gearTooltip = true, gearMarks = true, recipeLearnLine = true } },
-	messages = {
-		BREQ = { class = "normal", min = 3 }, -- one request at a time (Blob.lua paces it too)
-		BLST = { class = "bulk", min = 0 },                  -- answers: paced by Blob.lua (bytes per second)
-	},
+	-- BREQ / BLST are the message system's own (Blob.lua, 1.0.3); kind "gear" answers only while this is on
 	enable = function()
 		GH:BlobStart("gear")
 	end,
 	disable = function()
-		GH:BlobReset()
+		GH:BlobStop("gear", KIND)
 		if GH.gearCheck then GH.gearCheck.running = false end
 		GH.gearAsking = {}
 		if GH.HideGearPanel then GH:HideGearPanel() end

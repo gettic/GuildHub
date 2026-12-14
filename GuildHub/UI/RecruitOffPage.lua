@@ -10,8 +10,10 @@ local W = ns.Widgets
 
 local ROW_H = 22
 local ROWS = 15
-local PROS_X, PROS_W = 12, 560
-local DNI_X, DNI_W = 596, 250
+-- 1.0.3 N8: Don't invite got wider (reason, "Keep until removed" tick, an add row); Prospects a bit narrower
+local PROS_X, PROS_W = 12, 480
+local DNI_X, DNI_W = 516, 330
+local DNI_ROWS = 13
 local SUG_X, SUG_W = 12, 470     -- R3 page: Suggestions
 local TRIAL_X, TRIAL_W = 506, 340 -- R3 page: Trials
 local EMPTY = { p = "OFF_PROS_EMPTY", d = "OFF_DNI_EMPTY", g = "OFF_SUG_EMPTY", t = "OFF_TRIAL_EMPTY" }
@@ -28,11 +30,11 @@ local function MakeRow(parent, x, w, y, prospect)
 	r.hl:SetAlpha(0.35)
 	r.name = W.Text(r, "GameFontHighlight", "")
 	r.name:SetPoint("LEFT", 4, 0)
-	r.name:SetWidth(prospect and 190 or 130)
+	r.name:SetWidth(prospect and 150 or 96)
 	r.name:SetWordWrap(false)
 	if prospect then
 		r.status = W.Button(r, "", 92, 20)
-		r.status:SetPoint("LEFT", 198, 0)
+		r.status:SetPoint("LEFT", 158, 0)
 		r.status:SetScript("OnClick", function() GH:NextProspectStatus(r.key) end)
 		W.Tooltip(r.status, L.OFF_STATUS_TIP)
 		r.invite = W.Button(r, L.OFF_INVITE, 70, 20)
@@ -48,9 +50,35 @@ local function MakeRow(parent, x, w, y, prospect)
 		r.invite:HookScript("OnLeave", function() GameTooltip:Hide() end)
 	end
 	r.when = W.Text(r, "GameFontDisableSmall", "")
-	r.when:SetPoint("LEFT", prospect and 296 or 138, 0)
-	r.when:SetWidth(prospect and 150 or 80)
+	r.when:SetPoint("LEFT", prospect and 256 or 230, 0)
+	r.when:SetWidth(prospect and 120 or 74)
 	r.when:SetWordWrap(false)
+	if not prospect then
+		-- 1.0.3 N8: the short reason (officers only) and the "Keep until removed" tick
+		r.reason = W.Text(r, "GameFontDisableSmall", "")
+		r.reason:SetPoint("LEFT", 104, 0)
+		r.reason:SetWidth(96)
+		r.reason:SetWordWrap(false)
+		r.keep = W.CheckButton(r, "", 22)
+		r.keep:SetSize(22, 22)
+		r.keep:SetPoint("LEFT", 204, 0)
+		if r.keep.SetHitRectInsets then r.keep:SetHitRectInsets(0, 0, 0, 0) end
+		r.keep:SetScript("OnClick", function(s)
+			if not GH:SetDniKeep(r.key, not r.kept) then s:SetActive(r.kept) end -- not changed: tick back
+		end)
+		W.Tooltip(r.keep, L.OFF_DNI_KEEP_TIP)
+		r:EnableMouse(true)
+		r:SetScript("OnEnter", function(self)
+			if not self.key then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(U.ShortName(self.key), 1, 1, 1)
+			if self.rs then GameTooltip:AddLine(L.OFF_DNI_REASON_TIP:format(self.rs), 0.9, 0.8, 0.6, true) end
+			if self.whenText then GameTooltip:AddLine(self.whenText, 0.7, 0.7, 0.7) end
+			GameTooltip:AddLine(self.kept and L.OFF_DNI_KEPT or L.OFF_DNI_NOTKEPT, 0.6, 0.9, 0.6, true)
+			GameTooltip:Show()
+		end)
+		r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	end
 	r.remove = W.TitleButton(r, "close", 20)
 	r.remove:SetPoint("RIGHT", -2, 0)
 	r.remove:SetScript("OnClick", function()
@@ -60,26 +88,68 @@ local function MakeRow(parent, x, w, y, prospect)
 	return r
 end
 
-local function MakeList(_, body, l, x, w, title, rowFn)
+-- 1.0.3 N8: the Don't-invite add row (name, short reason, Keep until removed, Add) under its list
+local function MakeDniAdd(body, x, w, y)
+	local a = CreateFrame("Frame", nil, body)
+	a:SetSize(w, ROW_H + 2)
+	a:SetPoint("TOPLEFT", x, y)
+	a.name = W.EditBox(a, 104, 20, 48, L.OFF_DNI_NAME_HINT)
+	a.name:SetPoint("LEFT", 4, 0)
+	a.reason = W.EditBox(a, 98, 20, GH.DNI_REASON_MAX or 40, L.OFF_DNI_REASON_HINT)
+	a.reason:SetPoint("LEFT", a.name, "RIGHT", 8, 0)
+	a.keep = W.CheckButton(a, L.OFF_DNI_KEEP_SHORT, 60)
+	a.keep:SetPoint("LEFT", a.reason, "RIGHT", 4, 0)
+	a.keep:SetScript("OnClick", function(s) s.on = not s.on; s:SetActive(s.on) end)
+	W.Tooltip(a.keep, L.OFF_DNI_KEEP_TIP)
+	a.add = W.Button(a, L.OFF_DNI_ADD, 52, 22)
+	a.add:SetPoint("RIGHT", -2, 0)
+	local function Add()
+		local n = a.name:GetText()
+		if not n or n == "" then return end
+		local ok, why = GH:SetDontInvite(n, true, a.keep.on and true or false, a.reason:GetText())
+		if ok or why == "same" then
+			a.name:SetText(""); a.reason:SetText("")
+			a.keep.on = false; a.keep:SetActive(false)
+			a.name:ClearFocus(); a.reason:ClearFocus()
+		else
+			GH:Msg(L.OFF_DNI_ADD_FAIL)
+		end
+	end
+	a.add:SetScript("OnClick", Add)
+	a.name:HookScript("OnEnterPressed", Add)
+	a.reason:HookScript("OnEnterPressed", Add)
+	return a
+end
+
+local function MakeList(_, body, l, x, w, title, rowFn, nRows)
 	local box = {}
 	box.l = l
+	box.n = nRows or ROWS
 	box.title = W.Text(body, "GameFontNormal", title)
 	box.title:SetPoint("TOPLEFT", x, -10)
 	box.inset = W.Inset(body)
 	box.inset:SetPoint("TOPLEFT", x - 4, TOP + 2)
-	box.inset:SetSize(w + 8, ROWS * ROW_H + 6)
+	box.inset:SetSize(w + 8, box.n * ROW_H + 6)
 	box.rows = {}
-	for i = 1, ROWS do
+	for i = 1, box.n do
 		local y = TOP - (i - 1) * ROW_H
 		box.rows[i] = rowFn and rowFn(body, x, w, y) or MakeRow(body, x, w, y, l == "p")
 	end
 	box.empty = W.Text(body, "GameFontDisable", L[EMPTY[l]], "CENTER")
 	box.empty:SetPoint("TOP", box.inset, "TOP", 0, -40)
 	box.empty:SetWidth(w - 20)
+	local under = box.inset
+	if l == "d" then
+		box.add = MakeDniAdd(body, x, w, TOP - box.n * ROW_H - 8)
+		under = box.add
+		box.head = W.Text(body, "GameFontDisableSmall", L.OFF_DNI_HEAD, "RIGHT")
+		box.head:SetPoint("TOPRIGHT", box.inset, "TOPRIGHT", -4, 14)
+		box.head:SetWidth(w - 100)
+	end
 	box.more = W.Text(body, "GameFontDisableSmall", "")
-	box.more:SetPoint("TOPLEFT", box.inset, "BOTTOMLEFT", 4, -4)
+	box.more:SetPoint("TOPLEFT", under, "BOTTOMLEFT", 4, -4)
 	box.clear = W.Button(body, L.OFF_CLEAR, 120, 22)
-	box.clear:SetPoint("TOPRIGHT", box.inset, "BOTTOMRIGHT", 0, -2)
+	box.clear:SetPoint("TOPRIGHT", under, "BOTTOMRIGHT", 0, -2)
 	box.clear:SetScript("OnClick", function(b)
 		if b.armedAt and GetTime() - b.armedAt < CLEAR_CONFIRM then
 			b.armedAt = nil
@@ -173,7 +243,7 @@ function GH:BuildOfficerPage(t, area)
 	body:Hide()
 	t.offBody = body
 	t.pros = MakeList(t, body, "p", PROS_X, PROS_W, L.OFF_PROS_TITLE)
-	t.dni = MakeList(t, body, "d", DNI_X, DNI_W, L.OFF_DNI_TITLE)
+	t.dni = MakeList(t, body, "d", DNI_X, DNI_W, L.OFF_DNI_TITLE, nil, DNI_ROWS)
 	t.offHint = Hint(body, DNI_X + DNI_W - PROS_X)
 	-- R3: the second officer page, Suggestions & trials
 	local body2 = CreateFrame("Frame", nil, area)
@@ -218,7 +288,8 @@ end
 
 local function DrawList(box, rows, prospect)
 	local n = #rows
-	box.offset = math.max(0, math.min(box.offset, n - ROWS))
+	local shown = box.n or ROWS -- the list's own row count (Don't invite: 13 + the add row)
+	box.offset = math.max(0, math.min(box.offset, n - shown))
 	for i, r in ipairs(box.rows) do
 		local e = rows[i + box.offset]
 		r:SetShown(e ~= nil)
@@ -231,6 +302,12 @@ local function DrawList(box, rows, prospect)
 			else
 				if inGuild then SetColor(r.name, W.COLOR.green) else SetColor(r.name, W.COLOR.highlight) end
 				r.when:SetText(L.OFF_WHEN:format(U.Ago(U.Now() - e.ts), U.ShortName(e.by)))
+				if r.keep then -- 1.0.3 N8
+					r.kept, r.rs, r.whenText = e.k == 1, e.rs, r.when:GetText()
+					r.keep:SetActive(r.kept)
+					r.reason:SetText(e.rs or "")
+					if r.kept then SetColor(r.when, W.COLOR.green) else SetColor(r.when, W.COLOR.gray) end
+				end
 			end
 			if prospect then
 				r.status:SetLabel(L["OFF_ST_" .. tostring(e.s):upper()] or tostring(e.s))
@@ -242,7 +319,7 @@ local function DrawList(box, rows, prospect)
 		end
 	end
 	box.empty:SetShown(n == 0)
-	box.more:SetText(n > ROWS and L.OFF_MORE:format(n, box.offset + 1, math.min(n, box.offset + ROWS)) or (n > 0 and L.OFF_COUNT:format(n) or ""))
+	box.more:SetText(n > shown and L.OFF_MORE:format(n, box.offset + 1, math.min(n, box.offset + shown)) or (n > 0 and L.OFF_COUNT:format(n) or ""))
 	local left = box.clear.armedAt and CLEAR_CONFIRM - (GetTime() - box.clear.armedAt)
 	local armed = left and left > 0
 	box.clear:SetLabel(armed and L.OFF_CLEAR_AGAIN:format(math.ceil(left)) or L.OFF_CLEAR)

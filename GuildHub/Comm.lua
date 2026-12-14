@@ -208,7 +208,9 @@ end
 
 function GH:DoSend(item)
 	-- officer types (Guild Recruiter lists) go on OFFICER, never on GUILD; it counts in the guild bucket
-	local channel = item.target and "WHISPER" or (MsgType(item.mtype).officer and "OFFICER" or "GUILD")
+	-- 1.0.3: raid types (the raid plan, RPLN) go on RAID only
+	local mt = MsgType(item.mtype)
+	local channel = item.target and "WHISPER" or (mt.officer and "OFFICER" or (mt.raid and "RAID" or "GUILD"))
 	self.lastSent[item.key] = GetTime()
 	local pend = self:BudgetHandOff(item.bucket, item.pieces)
 	local free = self:BudgetFree(item.bucket)
@@ -307,7 +309,7 @@ function GH:OnCommReceived(prefix, text, distribution, sender)
 		self:Debug("ignored a message from %s (too big: %d chars)", shown, #text)
 		return
 	end
-	if distribution ~= "GUILD" and distribution ~= "WHISPER" and distribution ~= "OFFICER" then
+	if distribution ~= "GUILD" and distribution ~= "WHISPER" and distribution ~= "OFFICER" and distribution ~= "RAID" then
 		self:Debug("ignored a message from %s (channel %s)", shown, U.CleanText(tostring(distribution), 20) or "?")
 		return
 	end
@@ -329,6 +331,11 @@ function GH:OnCommReceived(prefix, text, distribution, sender)
 	-- OFFICER carries only officer types, and officer types come only on OFFICER (never GUILD/WHISPER)
 	local mtInfo = self.msgTypes[mtype]
 	if (distribution == "OFFICER") ~= (mtInfo ~= nil and mtInfo.officer == true) then
+		self:Debug("ignored %s from %s (wrong channel %s)", mtype, U.ShortName(sender), distribution)
+		return
+	end
+	-- 1.0.3: RAID carries only raid types (RPLN), and raid types come only on RAID
+	if (distribution == "RAID") ~= (mtInfo ~= nil and mtInfo.raid == true) then
 		self:Debug("ignored %s from %s (wrong channel %s)", mtype, U.ShortName(sender), distribution)
 		return
 	end

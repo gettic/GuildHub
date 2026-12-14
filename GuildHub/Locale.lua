@@ -128,7 +128,7 @@ L.TIP_LEVEL_ZONE    = "Level %s · %s"
 L.MM_TIP_CLICK      = "Click: open/close · Right-click: quick menu · Drag: move"
 
 L.PRESET = { lfg = "LFG", help = "Need help", farm = "Farming", lvl = "Leveling", busy = "Busy", chat = "Open to chat",
-	rez = "Need a rez" }
+	rez = "Need a rez", pvp = "PvP: queue with me" }
 L.ACT = {
 	afk = "AFK", dng = "In a dungeon", raid = "In a raid", pvp = "In PvP", gath = "Gathering", fish = "Fishing",
 	quest = "Questing", lvl = "Leveling", town = "In town", inn = "At an inn",
@@ -1177,3 +1177,169 @@ L.GL_NOHUB            = "(no Guild Hub)"
 L.GL_NOBODY           = "Nobody in the guild list knows this recipe."
 L.GL_NOTE             = "From the game's guild recipe list. Shown here only: not saved, not sent. Whisper them yourself."
 L.GL_HIDDEN           = "The guild recipe list did not answer: \"Ask guild list\" is hidden until you reload."
+------------------------------------------------------------------------
+-- 1.0.3 officer raid tools (Features\RaidTools.lua, UI\RaidPlanPage.lua)
+------------------------------------------------------------------------
+L.BOARDS_PLAN         = "Raid plan"
+L.BOARDS_AUDIT        = "Addon check"
+L.OPT_AUDIT           = "Answer officers' addon checks"
+L.OPT_AUDIT_DESC      = "When an officer clicks \"Check addons\", Guild Hub tells only that officer whether you have the addons on the officers' list (its version, missing or switched off). Nothing else about your addons is read or sent. Off: the officer sees \"opted out\"."
+-- addon check
+L.AUD_LIST_TITLE      = "Addons the guild needs"
+L.AUD_LIST_BY         = "Officers' list · set by %s, %s ago"
+L.AUD_LIST_NEW        = "Officers' list · empty: add an addon below"
+L.AUD_LIST_COUNT      = "%d / %d addons. Type the addon's folder name (as in your AddOns folder) and an optional lowest version."
+L.AUD_COL_FOLDER      = "FOLDER NAME"
+L.AUD_COL_MIN         = "LOWEST VER."
+L.AUD_COL_NAME        = "NAME"
+L.AUD_ANY             = "any"
+L.AUD_ADD_HINT        = "Folder name"
+L.AUD_MIN_HINT        = "Version"
+L.AUD_ADD_WHY = { name = "Not an addon folder name (letters, numbers, - _ . only).", version = "Not a version (like 1.2.3).",
+	full = "The list is full (20 addons).", same = "Already on the list.", officer = "Officers only." }
+L.AUD_CHECK           = "Check addons"
+L.AUD_CHECK_TIP       = "Asks online guildmates with Guild Hub once whether they have the listed addons. Each answers only you, by whisper, within 20 seconds. Once per 5 minutes."
+L.AUD_WHY = { feature = "Raid tools are switched off.", officer = "Officers only.", trial = "Trial accounts can't send.",
+	list = "Add an addon to the list first.", combat = "Not in combat.", instance = "Not inside an instance.",
+	lockdown = "Not during a boss fight or PvP match.", cooldown = "Again in %s." }
+L.AUD_IDLE            = "No check yet in this session."
+L.AUD_STATUS          = "Checked %s · %d of %d answered · %d with a problem"
+L.AUD_AGAIN           = "again in %s"
+L.AUD_ONLY_YOU        = "Only you see this"
+L.AUD_ONLY_YOU_TIP    = "Shown on your screen only, for this session. Never posted or saved."
+L.AUD_YOU             = "%s (you)"
+L.AUD_MORE_COLS       = "+%d more"
+L.AUD_KIND = { optout = "opted out of addon checks", noanswer = "no answer yet", older = "older Guild Hub (can't answer)",
+	nohub = "no Guild Hub" }
+L.AUD_ON              = "on"
+L.AUD_OFF             = "off"
+L.AUD_MISSING         = "missing"
+L.AUD_OLD             = "%s (old)"
+L.AUD_EMPTY           = "Add the addons your raid needs on the left, then click \"Check addons\"."
+L.AUD_EMPTY_RUN       = "Nobody online yet."
+L.AUD_FOOTER          = "Members answer only about the addons on this list. Hover a name for details."
+-- raid plan
+L.PLAN_RAID_FMT       = "Raid: %s"
+L.PLAN_FREE           = "Other raid"
+L.PLAN_MODE_GROUPS    = "Bosses and groups"
+L.PLAN_MODE_PASTE     = "Sign-up paste"
+L.PLAN_SRC_OFFICER    = "Your plan (on this computer)"
+L.PASTE_SRC           = "Pasted names stay on this screen"
+L.PLAN_SEND           = "Send to raid"
+L.PLAN_SEND_TIP       = "Sends this plan once to your raid (raid members with Guild Hub). It only shows groups and jobs: nobody is moved."
+L.PLAN_SEND_WHY = { feature = "Raid tools are switched off.", officer = "Officers only.", trial = "Trial accounts can't send.",
+	raid = "Only while you are in a raid group.", combat = "Not in combat.", instance = "Not inside an instance: send it before you zone in.",
+	lockdown = "Not during a boss fight or PvP match.", sending = "Sending ...", empty = "The plan is empty.",
+	big = "Too long: %d of %d characters. Shorten some lines." }
+L.PLAN_SEND_SHORT = { raid = "Not in a raid", combat = "In combat", instance = "In an instance", lockdown = "Boss fight",
+	big = "Too long: %d / %d", trial = "Trial account", sending = "", feature = "", officer = "" }
+L.PLAN_SENDING        = "Sending %d / %d ..."
+L.PLAN_SENT           = "Sent at %s"
+L.PLAN_BYTES          = "%d / %d characters"
+L.PLAN_FROM           = "Plan from %s · %s"
+L.PLAN_NONE_SHORT     = "No raid plan yet: officers send one before the raid."
+L.PLAN_NONE_MEMBER    = "No plan yet. When an officer sends the raid plan, your group and your jobs show here."
+L.PLAN_BOSSES         = "BOSSES"
+L.PLAN_BOSSES_NONE    = "BOSSES (none yet)"
+L.PLAN_BOSS_HINT      = "Add a boss"
+L.PLAN_ADD            = "Add"
+L.PLAN_JOURNAL        = "Journal"
+L.PLAN_JOURNAL_TIP    = "Fills the boss list from the Adventure Guide (close the Guide first)."
+L.PLAN_JOURNAL_WHY = { api = "The Adventure Guide isn't available.", open = "Close the Adventure Guide first.",
+	combat = "Not in combat.", none = "This raid isn't in the Adventure Guide: type the bosses.", notempty = "Only for an empty boss list.",
+	officer = "Officers only." }
+L.PLAN_LINES_TITLE    = "%s · %d / %d jobs"
+L.PLAN_LINES_NONE     = "Add a boss on the left, then its jobs here."
+L.PLAN_WHO            = "WHO"
+L.PLAN_WHAT           = "WHAT"
+L.PLAN_WHO_HINT       = "Who"
+L.PLAN_TEXT_HINT      = "What to do"
+L.PLAN_ADD_LINE       = "Add"
+L.PLAN_LINE_WHY = { who = "Who: everyone, tanks, healers, dps, group 1-8, a class or a name.", text = "Type what to do.",
+	full = "8 jobs per boss at most.", boss = "Pick a boss first.", officer = "Officers only.", none = "That line is gone." }
+L.PLAN_WHO_ALL        = "Everyone"
+L.PLAN_WHO_ROLE       = { t = "Tanks", h = "Healers", d = "Dps" }
+L.PLAN_WHO_GROUP      = "Group %d"
+L.PLAN_CLASS_PLURAL   = { WARRIOR = "Warriors", PALADIN = "Paladins", HUNTER = "Hunters", ROGUE = "Rogues", PRIEST = "Priests",
+	SHAMAN = "Shamans", MAGE = "Mages", WARLOCK = "Warlocks", DRUID = "Druids" }
+L.PLAN_CLASS_ONE      = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest",
+	SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", DRUID = "Druid" }
+L.PLAN_GROUPS_TITLE   = "GROUPS (a plan only: nobody is moved)"
+L.PLAN_SLOT_EMPTY     = "Empty place"
+L.PLAN_SLOT_TIP       = "Click a name, then a place to put it there. Right-click takes it out of the plan."
+L.PLAN_DROP_HERE      = "click to place"
+L.PLAN_NAMES_TITLE    = "NAMES · %d in raid · %d signed up"
+L.PLAN_PICK_HINT      = "Click a name, then a group place."
+L.PLAN_FILL_ROLE      = "Fill by role"
+L.PLAN_FILL_ROLE_TIP  = "Puts tanks and healers over groups 1-4 and everyone else after them. Only in this plan."
+L.PLAN_CLEAR_GROUPS   = "Clear groups"
+L.PLAN_GROUP_SHORT    = "g%d"
+L.PLAN_SIGNUP_TAG     = "signed"
+L.PLAN_GOT            = "Raid plan from %s: %s"
+L.PLAN_GOT_GROUP      = "you are in group %d (Boards > Raid plan)."
+L.PLAN_GOT_NOGROUP    = "see Boards > Raid plan."
+L.PLAN_MINE_HEAD      = "YOUR ASSIGNMENTS"
+L.PLAN_MINE_TITLE     = "Your assignments · %s"
+L.PLAN_MINE_GROUP     = "%s: group %d"
+L.PLAN_MINE_NOGROUP   = "Not in a group in this plan."
+L.PLAN_MINE_NOLINES   = "No jobs for you in this plan."
+L.PLAN_MINE_NOTE      = "From the raid plan. Your real raid group can be different."
+L.PLAN_MINE_TIP       = "Your group and your jobs from the raid plan."
+L.PLAN_YOUR_GROUP     = "Your group: %d"
+L.PLAN_YOUR_LINES     = "Your jobs"
+-- sign-up paste
+L.PASTE_STEP1         = "1. Paste the sign-up list (from Discord)"
+L.PASTE_STEP2         = "2. Who is here"
+L.PASTE_STEP3         = "3. Copy back (only if you want to)"
+L.PASTE_MATCH         = "Match"
+L.PASTE_CLEAR         = "Clear"
+L.PASTE_NOT_SAVED     = "Not saved, not sent."
+L.PASTE_COL_NAME      = "NAME"
+L.PASTE_COL_SIGNED    = "SIGNED AS"
+L.PASTE_COL_WHERE     = "WHERE"
+L.PASTE_COUNTS        = "%d names · %d in raid · %d online · %d offline · %d not in guild · %d unsure"
+L.PASTE_STATE = { inraid = "In raid", online = "Online", offline = "Offline", notguild = "Not in guild", unsure = "?" }
+L.PASTE_STATE_SHORT = { online = "online", offline = "offline", notguild = "not in guild", unsure = "?", inraid = "in raid" }
+L.PASTE_SECTION = { tank = "Tank", tanks = "Tank", healer = "Healer", healers = "Healer", heal = "Healer", heals = "Healer",
+	melee = "Melee", ranged = "Ranged", dps = "Dps", caster = "Caster", casters = "Caster", bench = "Bench", tentative = "Tentative",
+	absence = "Absent", absent = "Absent", late = "Late", declined = "Declined" }
+L.PASTE_ROLE_T        = "Tank"
+L.PASTE_ROLE_H        = "Healer"
+L.PASTE_CHOOSE        = "%s? (click)"
+L.PASTE_CHOOSE_TIP    = "Several guildmates fit. Click to take this one, right-click for the next."
+L.PASTE_INVITE        = "Invite"
+L.PASTE_INVITE_TIP    = "One invite to this player."
+L.PASTE_WHY = { combat = "Not in combat.", unsure = "Pick who it is first.", inraid = "Already in your raid.",
+	offline = "Offline.", self = "That's you.", full = "The raid is full.", none = "" }
+L.PASTE_EMPTY         = "Paste the sign-up list on the left and click Match. Names are matched to your guild list here; nothing is posted."
+L.PASTE_COPY          = "In raid: %d/%d."
+L.PASTE_COPY_MISSING  = "Missing: %s"
+L.PASTE_SELECT_ALL    = "Select"
+------------------------------------------------------------------------
+-- 1.0.3 small extras: name mention (Features\Mention.lua), Don't invite (Features\RecruitOff.lua)
+------------------------------------------------------------------------
+L.OPT_MENTION         = "Note when my name is mentioned"
+L.OPT_MENTION_DESC    = "A small note when someone writes your name (or one of your characters' names) in guild chat, or in officer chat for officers. Never in instances."
+L.MENTION_TITLE_GUILD = "Guild chat"
+L.MENTION_TITLE_OFFICER = "Officer chat"
+L.MENTION_TEXT_GUILD  = "%s mentioned you in guild chat."
+L.MENTION_TEXT_OFFICER = "%s mentioned you in officer chat."
+L.OFF_DNI_HEAD        = "REASON · KEEP · ADDED"
+L.OFF_DNI_NAME_HINT   = "Name"
+L.OFF_DNI_REASON_HINT = "Reason"
+L.OFF_DNI_KEEP_SHORT  = "Keep"
+L.OFF_DNI_KEEP_TIP    = "Keep until removed: not cleared after 30 days."
+L.OFF_DNI_KEPT        = "Kept until an officer removes it."
+L.OFF_DNI_NOTKEPT     = "Cleared after 30 days."
+L.OFF_DNI_REASON_TIP  = "Reason: %s"
+L.OFF_DNI_ADD         = "Add"
+L.OFF_DNI_ADD_FAIL    = "Could not add that name (type a character name; officer chat must be open to you)."
+L.DNI_NO_REASON       = "no reason given"
+L.DNI_BY              = "added by %s, %s ago"
+L.DNI_WARN_LINE       = "%s is on the Don't invite list (%s) and %s."
+L.DNI_WHERE_GUILD     = "just joined the guild"
+L.DNI_WHERE_GROUP     = "is in your group"
+L.DNI_TOAST_GUILD     = "Don't invite: joined the guild"
+L.DNI_TOAST_GROUP     = "Don't invite: in your group"
+L.DNI_TOAST_TEXT      = "%s (%s), %s."
+L.DNI_OPEN            = "Open list"

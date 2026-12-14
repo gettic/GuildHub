@@ -27,7 +27,9 @@ local HOURS_OK = { [1] = true, [2] = true, [4] = true, [8] = true }
 GH.NOTE_LETTERS = 60
 
 -- 1.0.1: "rez" (Need a rez) appended: preset names are sent, older clients drop the unknown one.
-GH.PRESETS = { "lfg", "help", "farm", "lvl", "busy", "chat", "rez" }
+-- 1.0.3: "pvp" (PvP: queue with me, 2 h) appended the same way; text and icon only, never queues anyone.
+GH.PRESETS = { "lfg", "help", "farm", "lvl", "busy", "chat", "rez", "pvp" }
+GH.PVP_HOURS = 2
 GH.REZ_SECONDS = 600 -- Need a rez clears itself after 10 min (and when alive again: Features\RaidNight.lua)
 local PRESET_OK = {}
 for _, p in ipairs(GH.PRESETS) do PRESET_OK[p] = true end
@@ -485,6 +487,7 @@ function GH:SetPreset(p)
 	own.p = p
 	if p == "lfg" then own.d = own.d or 0 else own.d = nil end
 	self:StampStatus(own, p ~= nil) -- a newly picked preset starts at 1 h
+	if p == "pvp" then own.h = GH.PVP_HOURS end -- 1.0.3: a PvP night lasts 2 h ("Lasts" can still change it)
 	own.pt = (p == "lfg" or p == "help" or p == "rez") and now or nil
 	StampTs(own)
 	self:SendStatus()
@@ -1003,6 +1006,9 @@ end
 function GH:OnGroupChanged()
 	self:ScanMyGroup()
 	if self.MapGroupChanged then self.MapGroupChanged() end -- map dots of who joined / left (MapPins.lua; one scan)
+	-- 1.0.3: a Don't-invite name in the group (officers; Features\RecruitOff.lua), the raid plan's late pull
+	if self.DniGroupCheck then self:DniGroupCheck() end
+	if self.RaidToolsGroupChanged then self:RaidToolsGroupChanged() end
 	self:CheckFoundGroup() -- 1.0.0-beta.1: only remembers it; the button clears
 	self:RefreshBoard()
 	if self.groupTimer then self:CancelTimer(self.groupTimer) end
@@ -1071,7 +1077,7 @@ GH.GROUP_ORDER, GH.GROUP_COLOR = GROUP_ORDER, GROUP_COLOR
 
 local function GroupOf(s, fresh)
 	local p = fresh and s.p
-	if p == "lfg" then return "lfg" end
+	if p == "lfg" or p == "pvp" then return "lfg" end -- 1.0.3: PvP night = looking for a group too
 	if p == "help" or p == "rez" then return "help" end
 	local a = s.a
 	if a == "dng" or a == "raid" or a == "pvp" then return "dungeon" end

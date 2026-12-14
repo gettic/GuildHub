@@ -949,7 +949,10 @@ function GH:RecruitRosterCheck(roster)
 	if #new == 0 or #new > JOIN_BURST or not On() then return end
 	local me = self:MyName()
 	for _, name in ipairs(new) do
-		if name ~= me then self:OnGuildJoin(name) end
+		if name ~= me then
+			if self.DniWarn then self:DniWarn(name, "guild") end -- 1.0.3 N8: officers only, local only
+			self:OnGuildJoin(name)
+		end
 	end
 	self:RefreshRecruit()
 end

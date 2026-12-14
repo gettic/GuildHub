@@ -230,7 +230,9 @@ local function FillRow(r, d)
 	r.lvl:SetTextColor(grey, grey, grey)
 	r.zone:SetText(d.zone)
 	r.zone:SetTextColor(grey * 0.85, grey * 0.8, grey * 0.65)
-	r.status:SetText(d.status) -- cleaned text from others, never contains | codes
+	-- cleaned text from others, never contains | codes; 1.0.3: our own battleground icon before a PvP status
+	local icon = d.preset == "pvp" and W.PresetIconMarkup and W.PresetIconMarkup("pvp")
+	r.status:SetText(icon and (icon .. " " .. d.status) or d.status)
 	-- short time ("12 min") at the right end; the status text gets the rest of the column
 	local t = d.since and U.Duration(d.since) or ""
 	r.time:SetText(t)
