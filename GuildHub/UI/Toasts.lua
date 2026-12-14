@@ -114,6 +114,7 @@ function GH:QueueToast(e)
 		self.toastStats.dropped = self.toastStats.dropped + 1
 		return "dropped"
 	end
+	if self.RememberNote then self:RememberNote(e) end -- 1.1.0: the Recent notes list (UI\RecentNotes.lua)
 	local quiet, why = self:AlertsQuiet()
 	if quiet then
 		Hold(self, e, why)

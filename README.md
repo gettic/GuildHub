@@ -65,6 +65,8 @@ A note that can't pop up becomes a small count on its tab, and on the minimap bu
 
 To pause notes for 1 hour, click "Pause alerts 1 h" on My status, use the button in Settings, or type `/ghub pause` (type it again to resume). While paused, My status shows how long is left and a Resume button.
 
+**Recent notes.** The last 20 pop-up notes can be read again for 24 hours. This includes notes held back as a count while you were in combat, in a dungeon or busy. Open the list from "Recent notes" in the minimap right-click menu, or from the "... Recent notes" line in My status. Each note keeps its button (Whisper, I can help, Say welcome, Open list). It is checked again when you click it. "Clear" empties the list. The list is kept on this computer only. Nothing is sent.
+
 Use "Mute" on a note to stop a player's notes (this also hides their status text). Unmute them, or switch the notes off, in the settings.
 
 **Mini mode.** Click the "-" button next to the close button to switch to a small window you can move. It only lists guildmates with Guild Hub and what they are doing. Click a name to whisper, or right-click it for the [name menu](#name-menu). Click "+" to go back to the full window. `/ghub` and the minimap button always open the full window (if the mini window is showing, it closes). Esc does not close the mini window: use its x.
@@ -391,6 +393,7 @@ The addon lives in `GuildHub\`. Files are loaded in this order (see `GuildHub_Fo
 | `Features\Mention.lua` | The name mention note |
 | `UI\ItemButton.lua` | The item button (tooltip, shift-click, missing-enchant mark) |
 | `UI\Toasts.lua` | The pop-up note queue: quiet rules, pause and the counts on tabs |
+| `UI\RecentNotes.lua` | The Recent notes list: the last 20 notes, kept for 24 hours |
 | `UI\MainFrame.lua` | The window, its tabs, the gear button and the minimap button |
 | `UI\StatusTab.lua` | The status board tab |
 | `UI\ProfessionsTab.lua` | The Professions tab |

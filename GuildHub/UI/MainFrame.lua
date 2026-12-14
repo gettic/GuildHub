@@ -483,6 +483,11 @@ function GH:QuickMenuEntries()
 		text = left > 0 and L.QM_RESUME:format(U.Duration(left)) or L.QM_PAUSE,
 		run = function() GH:TogglePauseAlerts() end }
 	e[#e + 1] = { kind = "button", key = "mini", text = L.QM_MINI, ok = true, run = function() GH:ToggleMiniWindow() end }
+	-- 1.1.0: the Recent notes list (UI\RecentNotes.lua)
+	local nRecent = self.RecentNotes and #self:RecentNotes() or 0
+	e[#e + 1] = { kind = "button", key = "recent", ok = true,
+		text = nRecent > 0 and L.QM_RECENT_N:format(nRecent) or L.QM_RECENT,
+		run = function() GH:ToggleRecentNotes() end }
 	e[#e + 1] = { kind = "divider" }
 	e[#e + 1] = { kind = "button", key = "settings", text = L.QM_SETTINGS, ok = true, run = function() GH:OpenOptions() end }
 	return e

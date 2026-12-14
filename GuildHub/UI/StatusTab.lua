@@ -633,6 +633,12 @@ function GH:BuildOwnPanel(parent)
 	resume:SetScript("OnClick", function() GH:ResumeAlerts() end)
 	tab.resume = resume
 
+	-- 1.1.0 "... Recent notes (N)": opens the list of the last pop-up notes (UI\RecentNotes.lua)
+	local recent = LineButton(panel, "GameFontNormalSmall", PANEL_W)
+	recent:SetScript("OnClick", function() GH:ToggleRecentNotes() end)
+	W.Tooltip(recent, L.MY_RECENT_TIP)
+	tab.recent = recent
+
 	tab.autoAct = W.Text(panel, "GameFontDisableSmall")
 	tab.autoAct:SetPoint("BOTTOMLEFT", PANEL_X + 2, 10)
 	tab.autoAct:SetWidth(PANEL_W)
@@ -1009,6 +1015,9 @@ function GH:UpdateOwnPanel(resetNote)
 	else
 		Place(panel, tab.pause, PANEL_X, y)
 	end
+	y = y - 20
+	self:UpdateRecentButton()
+	Place(panel, tab.recent, PANEL_X, y)
 	tab.layoutBottom = y - 20
 
 	if not self.db.profile.autoActivity then

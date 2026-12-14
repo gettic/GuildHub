@@ -393,10 +393,11 @@ local function CheckMyStatus()
     local st = GH.toastStats or {}
     local quiet, why = false, nil
     if GH.AlertsQuiet then quiet, why = GH:AlertsQuiet() end
-    Info(("toasts shown=%d held=%d queued=%d dropped=%d budget=%s quiet=%s paused=%s badge=%s preset=%s hi=%s news=%d"):format(
+    Info(("toasts shown=%d held=%d queued=%d dropped=%d budget=%s quiet=%s paused=%s badge=%s preset=%s hi=%s news=%d recent=%d"):format(
         st.shown or 0, st.held or 0, st.queued or 0, st.dropped or 0, GH.db.profile.toastBudget ~= false and "y" or "n",
         quiet and tostring(why) or "n", (GH.AlertsPausedLeft and GH:AlertsPausedLeft() > 0) and "y" or "n",
-        tostring(run.state.badgeArt or "-"), t.preset and "dd" or "chips", tostring(t.highlightKind or "-"), t.newsCount or 0))
+        tostring(run.state.badgeArt or "-"), t.preset and "dd" or "chips", tostring(t.highlightKind or "-"), t.newsCount or 0,
+        GH.RecentNotes and #GH:RecentNotes() or -1))
     -- 1.0.0-beta.1: WoW Forever's dungeon list: 38 entries, the picker shows the 3 Forever raids only
     -- (classic ones hidden), sorted by level with raids last; an old number still reads as its name.
     Count()
