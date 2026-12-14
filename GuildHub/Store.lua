@@ -210,10 +210,12 @@ function GH:MigrateStore(target, steps)
 end
 
 -- "<GuildName>-<Realm>", or nil while the game hasn't told us the guild yet.
+-- A secret guild name counts as "not told yet"; a secret guild server counts as none (own server used).
 function GH:GuildKey()
 	if not IsInGuild() then return nil end
 	local guildName, _, _, guildRealm = GetGuildInfo("player")
-	if not guildName then return nil end
+	if not guildName or U.IsSecret(guildName) then return nil end
+	if U.IsSecret(guildRealm) then guildRealm = nil end
 	guildRealm = guildRealm or U.MyRealm()
 	if not guildRealm then return nil end
 	return guildName .. "-" .. guildRealm
