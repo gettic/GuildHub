@@ -30,6 +30,8 @@ function GH:RecentNotes()
 	local now = U.Now()
 	for i = #list, 1, -1 do
 		local n = list[i]
+		-- saved by 1.1.0 / 1.1.1 (before codes were stripped): clean it once
+		if type(n) == "table" and Plain(n.text) and n.text:find("[|%c]") then n.text = U.CleanText(n.text, TEXT_MAX) end
 		if type(n) ~= "table" or type(n.at) ~= "number" or not Plain(n.text) or now - n.at > KEEP_SECONDS
 			or i > KEEP_N then
 			table.remove(list, i)
@@ -53,8 +55,10 @@ function GH:RememberNote(e)
 	if sender ~= nil and not Plain(sender) then self.recentStats.skipped = self.recentStats.skipped + 1 return false end
 	local text = e.text
 	if e.kind == "join" and sender then text = JoinText(self, sender) end
-	if not Plain(text) then self.recentStats.skipped = self.recentStats.skipped + 1 return false end
-	if #text > TEXT_MAX then text = text:sub(1, TEXT_MAX) end
+	-- Notes can carry other players' words (mention, LFG, Don't invite reason): keep plain text only.
+	-- CleanText strips colour / link / texture codes before the cut, so the cut can't split a code.
+	text = Plain(text) and U.CleanText(text, TEXT_MAX) or nil
+	if not text then self.recentStats.skipped = self.recentStats.skipped + 1 return false end
 	local title = e.title
 	if e.kind == "join" then title = L.JOIN_TITLE end
 	if not Plain(title) then title = L.TOAST_TITLE end
