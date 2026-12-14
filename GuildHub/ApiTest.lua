@@ -505,6 +505,16 @@ GH:On("gchat", "CHAT_MSG_OFFICER", CountGuildChat)
 Check("gchat", function()
 	return ("%d:%d,%d:%d"):format(gchat.g[1], gchat.g[2], gchat.o[1], gchat.o[2])
 end)
+-- realm: what GetNormalizedRealmName gives (y / empty / nil / s secret / - missing / ! error; never the name),
+-- plus "/r", "/g" or "/none" when U.MyRealm had to fall back (GetRealmName / guild's server / nothing)
+Check("realm", function()
+	local ok, r = Call(GetNormalizedRealmName)
+	local v = ok ~= true and ok or (type(r) ~= "string" and "nil") or (r == "" and "empty") or "y"
+	U.MyRealm()
+	local from = U.realmFrom
+	if from == "n" then return v end
+	return v .. "/" .. (from or "none")
+end)
 -- talents: own points per tree ("31/20/0"); only this character, nobody is inspected
 Check("talents", function()
 	local okN, n = Call(GetNumTalentTabs)

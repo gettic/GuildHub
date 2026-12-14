@@ -17,9 +17,30 @@ function U.Now()
 	return GetServerTime()
 end
 
--- Own realm without spaces, as used in "Name-Realm".
+-- A fallback realm name as "Name-Realm" needs it: no spaces or "-", nil when unusable.
+local function CleanRealm(ok, r)
+	if not ok or type(r) ~= "string" or issecret(r) then return nil end
+	r = strgsub(r, "[%s%-]", "")
+	if r == "" then return nil end
+	return r
+end
+
+-- Own realm without spaces, as used in "Name-Realm". When GetNormalizedRealmName gives nil or a secret
+-- (it has been seen missing on some servers), fall back to GetRealmName without spaces, then to the
+-- guild's server from GetGuildInfo, so names never all turn into nil. U.realmFrom says which one was
+-- used last ("n", "r", "g", or nil when none worked): only for /ghub test api.
 function U.MyRealm()
-	return GetNormalizedRealmName and GetNormalizedRealmName() or nil
+	local r = GetNormalizedRealmName and GetNormalizedRealmName()
+	if type(r) == "string" and not issecret(r) then U.realmFrom = "n"; return r end
+	r = GetRealmName and CleanRealm(pcall(GetRealmName))
+	if r then U.realmFrom = "r"; return r end
+	if GetGuildInfo then
+		local ok, _, _, _, guildRealm = pcall(GetGuildInfo, "player")
+		r = CleanRealm(ok, guildRealm)
+		if r then U.realmFrom = "g"; return r end
+	end
+	U.realmFrom = nil
+	return nil
 end
 
 -- Always "Name-Realm".
