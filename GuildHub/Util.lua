@@ -17,6 +17,20 @@ function U.Now()
 	return GetServerTime()
 end
 
+-- 1.1.3 LFG later: the player's own PC clock (time()), server time when it is missing or odd.
+function U.LocalNow()
+	local ok, t = pcall(time)
+	if ok and type(t) == "number" and not issecret(t) and t == t then return t end
+	return U.Now()
+end
+
+-- A server time shown on the player's own clock ("20:30"): a PC clock that is off by minutes shows the
+-- moment the way the player's clock will read it (time() - GetServerTime() moves it).
+function U.LocalClock(at)
+	if type(at) ~= "number" then return "?" end
+	return date("%H:%M", at + (U.LocalNow() - U.Now()))
+end
+
 -- A fallback realm name as "Name-Realm" needs it: no spaces or "-", nil when unusable.
 local function CleanRealm(ok, r)
 	if not ok or type(r) ~= "string" or issecret(r) then return nil end

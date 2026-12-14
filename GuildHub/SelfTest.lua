@@ -352,6 +352,9 @@ function ST.MyStatusParts()
         { name = "my.pause", obj = t.pause, opt = true, shownOnly = true },
         { name = "my.resume", obj = t.resume, opt = true, shownOnly = true },
         { name = "my.findMe", obj = t.findMe, opt = not mapOn, shownOnly = not mapOn },
+        -- 1.1.3 LFG later: Plan later... + Plans (N)
+        { name = "my.later", obj = t.later },
+        { name = "my.plans", obj = t.plans },
     }
     if t.preset then
         parts[#parts + 1] = { name = "my.preset", obj = t.preset }

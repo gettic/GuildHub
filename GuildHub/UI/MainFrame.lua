@@ -582,6 +582,9 @@ function GH:InitMinimapButton()
 			local dn = GH:DungeonName(d)
 			GameTooltip:AddLine(#match == 1 and L.NEWS_MATCH1:format(dn) or L.NEWS_MATCHN:format(#match, dn), 0.45, 0.85, 0.45)
 		end
+		-- 1.1.3: your open plan
+		local plan = GH.LaterPlan and GH:LaterPlan(GH:MyName())
+		if plan then GameTooltip:AddLine(L.MM_TIP_LATER:format(GH:LaterText(plan)), 0.45, 0.85, 0.45) end
 		local held = GH.BadgeCount and GH:BadgeCount() or 0
 		if held > 0 then
 			GameTooltip:AddLine(held == 1 and L.MM_TIP_HELD1 or L.MM_TIP_HELDN:format(held), 1, 0.82, 0)

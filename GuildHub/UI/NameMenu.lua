@@ -17,7 +17,7 @@ local _, ns = ...
 local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
-local MAX_TOP = 10 -- top entries before the officer section (plan sec. 1: "at most about 8"; 9 with "I can help"; 10 with View gear, 1.0.2)
+local MAX_TOP = 11 -- top entries before the officer section (plan sec. 1: "at most about 8"; 9 with "I can help"; 10 with View gear, 1.0.2; 11 with "I'm in: <plan>", 1.1.3)
 GH.NAME_MENU_MAX_TOP = MAX_TOP
 GH.nameMenuStats = { opened = 0, fallback = 0, clicks = 0 }
 

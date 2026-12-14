@@ -730,6 +730,16 @@ Check("ejraid", function()
 	if okC and type(cur) == "number" and not Secret(cur) then pcall(EJ_SelectTier, cur) end
 	return ("t%s,r%d,b%d"):format(tostring(tiers), raids, bosses)
 end)
+-- 1.1.3 LFG later: how far the PC clock is from the server clock (time() - GetServerTime(), whole minutes),
+-- whether date() is there, and only the TYPE of C_PartyInfo.InviteUnit (never called). No names.
+Check("later", function()
+	local okT, t = Call(time)
+	local okS, s = Call(U.Now) -- GetServerTime()
+	local drift = "?"
+	if okT == true and okS == true and type(t) == "number" and type(s) == "number" then drift = tostring(math.floor((t - s) / 60 + 0.5)) end
+	local inv = type(C_PartyInfo) == "table" and type(C_PartyInfo.InviteUnit) or "-"
+	return ("%s,date=%s,inv=%s"):format(drift, yn(type(date) == "function"), inv)
+end)
 GH.API_CHECKS = checks
 
 -- Guild calendar events in the next 14 days (after OpenCalendar has loaded the data).

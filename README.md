@@ -42,6 +42,7 @@ The Recruiting page only shows when the Guild Recruiter is on. On Trial and Vete
 - A gear viewer: see what a guildmate wears, with marks for missing enchants (see [Gear](#gear)).
 - Raid plan tools on the Boards tab: a raid plan with jobs and groups, a sign-up paste, and an addon check (see [Raid tools](#raid-tools)).
 - A small note when someone writes your name in guild chat.
+- Plan later: post a dungeon or raid for a time later today, and guildmates click "I'm in" (see [Plan later](#plan-later)).
 
 ## Status board
 
@@ -107,6 +108,16 @@ A new status lasts 1 hour. Changing the note or the dungeon keeps the time. Choo
 **Need a rez.** This status can only be set while you are dead. It clears itself when you are alive again, or after 10 minutes. Healers (priest, paladin, shaman, druid) who tick "Rez available" in My status get one small note per dead guildmate, with the zone. It never pops up in combat. Guild Hub never accepts a resurrection or casts anything for you.
 
 **PvP: queue with me.** A status for guildmates: it shows a PvP icon and lasts 2 hours (change it with "Lasts"). It is only a text. It never queues anyone.
+
+## Plan later
+
+Want to run a dungeon or raid in a few hours? Click "Plan later..." on My status. Pick the dungeon, type a time (for example 20:30, on your clock, today) and an optional note, then click Post. A plan can be at most 12 hours ahead. Click Update to change it or Clear to remove it. You can also type `/ghub later strat 20:30 note`, or `/ghub later clear`.
+
+- Guildmates near your level (within 5 levels) get a calm note with an "I'm in" button, under the same quiet rules as other notes.
+- The board shows the plan, for example "Strat at 20:30 · 3/5". Right-click it to say "I'm in".
+- At the start time you get an "Invite..." button with everyone who said "I'm in". One click sends one invite.
+- The plan clears itself 30 minutes after its start.
+- "Plans (N)" on My status lists everyone's plans.
 
 ## Name menu
 
@@ -300,6 +311,7 @@ Copy the `GuildHub` folder into your WoW `AddOns` folder, then restart the game 
 | `/ghub prof <text>` | Open Professions with the search filled in |
 | `/ghub who <zone>` | Open the Status board searched for a zone or name |
 | `/ghub lfg [dungeon] [note]` | Set your status to LFG. Short names such as strat, scholo, brd, lbrs, hot pick the dungeon. Nothing is posted |
+| `/ghub later <dungeon> <time> [note]` | Plan a dungeon or raid for later today, such as `strat 20:30`. `/ghub later clear` removes your plan (see [Plan later](#plan-later)) |
 | `/ghub clear` | Clear your status and note |
 | `/ghub findme` | Make your dot pulse on guildmates' maps (see [Guild map](#guild-map)) |
 | `/ghub pause` | Pause pop-up notes for 1 hour; type it again to resume |
@@ -391,6 +403,8 @@ The addon lives in `GuildHub\`. Files are loaded in this order (see `GuildHub_Fo
 | `Features\Crafters.lua` | Ask guild list and the "Could learn this" tooltip line |
 | `UI\Widgets.lua` | Buttons, text boxes and the alert note |
 | `Features\Mention.lua` | The name mention note |
+| `Features\Later.lua` | Plan later: plans, "I'm in" answers, the start-time invite list |
+| `UI\LaterPanel.lua` | The Plan later pop-up and the Plans list |
 | `UI\ItemButton.lua` | The item button (tooltip, shift-click, missing-enchant mark) |
 | `UI\Toasts.lua` | The pop-up note queue: quiet rules, pause and the counts on tabs |
 | `UI\RecentNotes.lua` | The Recent notes list: the last 20 notes, kept for 24 hours |

@@ -874,7 +874,10 @@ function GH:ShowToast(sender, text, e)
 	t.action:SetShown(action ~= nil)
 	if action then t.action:SetLabel(action.text or "") end
 	t:SetHeight((e and e.tall) and 92 or 74)
-	local person = sender ~= nil and t.kind ~= "test" and not action
+	-- 1.1.3: e.withWhisper = Whisper / Mute next to the action button (the plan's "I'm in" note);
+	-- e.plain = no buttons at all (a start note whose poster is offline)
+	local person = sender ~= nil and t.kind ~= "test" and (not action or (e and e.withWhisper and true or false))
+		and not (e and e.plain)
 	local help = person and t.kind == "help"
 	t.canHelp:SetShown(help)
 	if help then
@@ -883,7 +886,9 @@ function GH:ShowToast(sender, text, e)
 		t.canHelp:SetGreyed(not ok)
 	end
 	t.whisper:ClearAllPoints()
-	if help then t.whisper:SetPoint("LEFT", t.canHelp, "RIGHT", 6, 0) else t.whisper:SetPoint("BOTTOMLEFT", 10, 8) end
+	if help then t.whisper:SetPoint("LEFT", t.canHelp, "RIGHT", 6, 0)
+	elseif action then t.whisper:SetPoint("LEFT", t.action, "RIGHT", 6, 0)
+	else t.whisper:SetPoint("BOTTOMLEFT", 10, 8) end
 	t.whisper:SetShown(person)
 	t.mute:SetShown(person)
 	t.left = TOAST_SECONDS

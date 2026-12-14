@@ -1158,6 +1158,15 @@ function GH:BuildStatusRows(opts)
 				if fresh and s.st then row.left = math.max(0, self:StatusDuration(s) - (now - s.st)) end
 				if fresh and s.st then row.since = now - s.st
 				elseif s.a and s.as then row.since = now - s.as end
+				-- 1.1.3 LFG later (Q2): an open plan takes the status column ("Strat at 20:30 · 2/5"); the
+				-- status itself moves to the row's hover; the row sorts into the LFG group
+				local plan = self.LaterPlan and self:LaterPlan(name)
+				if plan then
+					row.later = plan
+					row.otherStatus = row.status ~= "" and row.status or nil
+					row.status = self:LaterText(plan)
+					row.group = "lfg"
+				end
 			else
 				row.group, row.status = "noaddon", ""
 			end

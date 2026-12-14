@@ -186,6 +186,8 @@ function GH:OnSlash(input)
 		if self:SlashLfg(d, note ~= "" and note or nil) then
 			self:Msg(L.SLASH_LFG_SET, self:DungeonName((self:GetOwnStatus() or {}).d))
 		end
+	elseif cmd == "later" and self.SlashLater then
+		self:SlashLater(rawRest) -- 1.1.3 LFG later (Features\Later.lua)
 	elseif cmd == "clear" then
 		self:ClearAllOwn()
 		self:Msg(L.SLASH_CLEARED)
@@ -216,6 +218,7 @@ function GH:OnSlash(input)
 		DEFAULT_CHAT_FRAME:AddMessage(L.HELP_PROF)
 		DEFAULT_CHAT_FRAME:AddMessage(L.HELP_WHO)
 		DEFAULT_CHAT_FRAME:AddMessage(L.HELP_LFG)
+		DEFAULT_CHAT_FRAME:AddMessage(L.HELP_LATER)
 		DEFAULT_CHAT_FRAME:AddMessage(L.HELP_CLEAR)
 		DEFAULT_CHAT_FRAME:AddMessage(L.HELP_FINDME)
 		DEFAULT_CHAT_FRAME:AddMessage(L.HELP_PAUSE)

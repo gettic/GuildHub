@@ -31,6 +31,7 @@ function GH:SendHello()
 	gdb.lastOnline = U.Now()
 	-- tell the guild our status right away (if we have one)
 	if self:HasStatusToShare() then self:SendStatus() end
+	if self.LaterOnHello then self:LaterOnHello() end -- 1.1.3: our open plan (Features\Later.lua)
 end
 
 -- Same list on every client: active Guild Hub users, online, not in an instance, not the asker.
@@ -60,6 +61,8 @@ GH.handlers.HELLO = function(self, sender, data, distribution, isSelf)
 	if self.BundleOnHello then self:BundleOnHello(sender) end -- whole REC: our HB is hash-only, or they are in our group (1.0.1)
 	-- the recruiting text (online officers) and the last hour's ad post times (Features\Recruit.lua)
 	if self.RecruitOnHello then self:RecruitOnHello(sender, data) end
+	-- 1.1.3: our open plan once by whisper (max once per person per 5 min; Features\Later.lua)
+	if self.LaterAnswerHello then self:LaterAnswerHello(sender, data) end
 
 	if data.inst == true then
 		self:Debug("no sync for %s (they are in an instance)", U.ShortName(sender))

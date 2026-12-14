@@ -64,7 +64,8 @@ function GH:RememberNote(e)
 	if not Plain(title) then title = L.TOAST_TITLE end
 	local list = self:RecentNotes()
 	table.insert(list, 1, { at = U.Now(), kind = type(e.kind) == "string" and e.kind or "note", sender = sender,
-		title = title, text = text })
+		title = title, text = text,
+		pa = type(e.planAt) == "number" and e.planAt or nil }) -- 1.1.3: which plan a later / laterStart note is about
 	for i = #list, KEEP_N + 1, -1 do table.remove(list, i) end
 	self.recentStats.kept = self.recentStats.kept + 1
 	if self.recentFrame and self.recentFrame:IsShown() then self:FillRecentNotes() end
@@ -111,6 +112,18 @@ function GH:RecentNoteButtons(n)
 	end
 	local name = n.sender
 	if type(name) ~= "string" then return out end
+	-- 1.1.3 LFG later: "I'm in" (or the poster's "Invite..."), then Whisper to the poster
+	if n.kind == "later" or n.kind == "laterStart" then
+		if self.LaterNoteButtons then
+			for _, b in ipairs(self:LaterNoteButtons(n)) do out[#out + 1] = b end
+		end
+		if name ~= self:MyName() then
+			local ok, why = WhisperState(self, name)
+			out[#out + 1] = { text = L.BTN_WHISPER, ok = ok, why = why,
+				run = function() if WhisperState(GH, name) then GH:WhisperMember(name) return true end end }
+		end
+		return out
+	end
 	if n.kind == "help" and self.CanHelpState then
 		local ok = self:CanHelpState(name)
 		out[#out + 1] = { text = L.BTN_CANHELP, ok = ok and true or false, help = true,

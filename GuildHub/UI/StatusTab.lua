@@ -166,6 +166,10 @@ function GH:MemberTooltip(owner, d, hint)
 	GameTooltip:AddLine(L.TIP_LEVEL_ZONE:format(tostring(d.level or "?"), d.zone ~= "" and d.zone or "?"), 1, 1, 1)
 	if d.noAddon then
 		GameTooltip:AddLine(L.NO_ADDON_ROW, 0.6, 0.6, 0.6)
+	elseif d.later and GH.LaterTooltipLines then
+		-- 1.1.3: the plan (when, note, who is in, level hint, right-click), then the status it covers
+		for _, ln in ipairs(GH:LaterTooltipLines(d.name, d.later)) do GameTooltip:AddLine(ln[1], ln[2], ln[3], ln[4], true) end
+		if d.otherStatus then GameTooltip:AddLine(d.otherStatus, 1, 0.9, 0.6, true) end
 	elseif d.status ~= "" then
 		GameTooltip:AddLine(d.status, 1, 0.9, 0.6, true) -- cleaned text (no codes)
 	end
@@ -604,6 +608,16 @@ function GH:BuildOwnPanel(parent)
 	W.Tooltip(clear, L.MY_CLEAR_ALL_TIP)
 	tab.clear = clear
 
+	-- 1.1.3 LFG later (UI\LaterPanel.lua): "Plan later..." (or your plan: "Strat at 20:30 · 2/5") and "Plans (N)"
+	local later = W.Button(panel, L.MY_LATER, 128, 22, "GameFontNormalSmall")
+	later:SetScript("OnClick", function() GH:ToggleLaterPopup() end)
+	W.Tooltip(later, L.MY_LATER_TIP)
+	tab.later = later
+	local plans = W.Button(panel, L.MY_PLANS, 74, 22, "GameFontNormalSmall")
+	plans:SetScript("OnClick", function() GH:ToggleLaterPlans() end)
+	W.Tooltip(plans, L.MY_PLANS_TIP)
+	tab.plans = plans
+
 	tab.ticks = {} -- myStatus hook ticks, made when a feature first adds one
 
 	-- 0.6.0 "Find me" (Features\Map.lua): click only; greyed with the reason in its tooltip
@@ -662,6 +676,7 @@ function GH:ClearAllOwn()
 	local tab = self.statusTab
 	if tab and tab.note then tab.note:SetText("") end
 	self:ClearStatus()
+	if self.ClearLater then self:ClearLater() end -- 1.1.3 (Q2): Clear all clears your plan too
 	for _, e in ipairs(self:Hooks("myStatus")) do
 		if type(e.set) == "function" and type(e.get) == "function" and e.get(self) then pcall(e.set, self, false) end
 	end
@@ -952,8 +967,17 @@ function GH:UpdateOwnPanel(resetNote)
 	if tab.lasts.plain then tab.lasts:SetAlpha(fresh and 1 or 0.45) end -- the red button greys itself
 	tab.clear:ClearAllPoints()
 	tab.clear:SetPoint("TOPRIGHT", panel, "TOPLEFT", PANEL_X + PANEL_W, y)
-	tab.clear:SetShown(fresh or hasTick)
+	tab.clear:SetShown(fresh or hasTick or (self.OwnLater and self:OwnLater() ~= nil) or false)
 	y = y - 30
+
+	-- 1.1.3: Plan later... + Plans (N), one row
+	if tab.later then
+		Place(panel, tab.later, PANEL_X, y)
+		tab.plans:ClearAllPoints()
+		tab.plans:SetPoint("TOPRIGHT", panel, "TOPLEFT", PANEL_X + PANEL_W, y)
+		if self.UpdateLaterButtons then self:UpdateLaterButtons() end
+		y = y - 28
+	end
 
 	-- ticks from features (myStatus hook): { key, text, get, set, why, shown (1.0.1: optional; false =
 	-- not now, unless the tick is on, so the panel never overflows) }

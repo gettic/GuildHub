@@ -474,6 +474,7 @@ function GH:SendHeartbeat()
 	if self.AfterSelfInfo then self:AfterSelfInfo(info, false) end -- only its hash fitted: whole REC (1.0.1)
 	-- refresh for players who missed a change (e.g. they were in a dungeon); only if there is something
 	if self:HasStatusToShare() then self:SendStatus() end
+	if self.LaterHeartbeat then self:LaterHeartbeat() end -- 1.1.3: only while our plan is open (Features\Later.lua)
 end
 
 GH.handlers.HB = function(self, sender, data, _, isSelf)
