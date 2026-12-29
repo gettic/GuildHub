@@ -1,5 +1,6 @@
 -- Guild Hub: the Professions tab (step 3). Built on first show. Data and rules: Professions.lua.
--- Left: directory (crafters per profession) or, while searching, one row per matching recipe.
+-- Left: "Your cooldowns" (when you have any), then the directory (crafters per profession) or, while searching, one
+-- row per matching recipe; a recipe with a cooldown has one row per crafter under it (Features\Cooldowns.lua).
 -- Right: your professions and the rare-recipe feed. Request opens a small list of crafters; clicking an
 -- online one fills your chat box with a ready whisper (you press Enter).
 local _, ns = ...
@@ -7,16 +8,21 @@ local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
 local ROW_H = 24
-local LIST_W = 778
-local PAGE_H = 460
+local LIST_W = GH.LIST_W
+local PAGE_H = GH.PAGE_H
 -- directory columns
 local COL = {
-	name = { 8, 150 }, prof = { 162, 120 }, skill = { 286, 70 }, spec = { 360, 140 }, recipes = { 504, 60 },
-	seen = { 568, 100 }, whisper = { 672, 58 },
+	name = { 8, 112 }, prof = { 124, 98 }, skill = { 226, 54 }, spec = { 284, 94 }, recipes = { 382, 44 },
+	seen = { 430, 100 }, whisper = { 536, 64 },
 }
 -- recipe (search) columns
-local RCOL = { icon = { 8, 18 }, rname = { 30, 220 }, prof = { 254, 110 }, crafters = { 368, 206 }, ask = { 578, 92 }, request = { 674, 90 } }
+local RCOL = { icon = { 8, 18 }, rname = { 30, 176 }, prof = { 210, 88 }, crafters = { 302, 130 }, ask = { 436, 92 }, request = { 530, 70 } }
 local PANEL_LINES = 8
+local CHIPS_H = 30                      -- the profession buttons under the search
+local CD_H, CD_CARDS = 66, 3            -- "Your cooldowns"
+local LIST_TOP = GH.TOOLBAR_H + CHIPS_H -- where the cooldowns or the column titles start
+local CHIP_W = { all = 46, alch = 74, bs = 102, ench = 86, eng = 90, lw = 112, tail = 76, cook = 72, aid = 70, gather = 82 }
+local CD_COLOR = { ready = W.COLOR.good, wait = { 1, 0.75, 0.29 }, unknown = W.COLOR.quiet }
 GH.PROF_COLUMNS, GH.PROF_RCOLUMNS = COL, RCOL
 
 ------------------------------------------------------------------------
@@ -51,7 +57,16 @@ local function SetupRow(r)
 	r.headerLine = W.HeaderLine(r, r.header)
 	r.whisper = W.Button(r, L.BTN_WHISPER, COL.whisper[2], 18)
 	r.whisper:SetPoint("LEFT", COL.whisper[1], 0)
-	r.whisper:SetScript("OnClick", function() if r.data and r.data.name then GH:WhisperMember(r.data.name) end end)
+	r.whisper:SetScript("OnClick", function()
+		local d = r.data
+		if d and d.of then GH:RequestCraft(d.of, d.name) -- under a recipe: the whisper asks for it
+		elseif d and d.name then GH:WhisperMember(d.name) end
+	end)
+	-- a crafter with a cooldown: what it is and when it is ready (in place of specialization, recipes and seen)
+	r.cdName = W.Text(r, "GameFontHighlightSmall")
+	r.cdName:SetPoint("LEFT", COL.spec[1], 0)
+	r.cdName:SetWidth(COL.seen[1] - COL.spec[1] - 6)
+	r.cdState = col({ COL.seen[1], COL.whisper[1] - COL.seen[1] - 4 }, "GameFontHighlightSmall")
 	r.request = W.Button(r, L.BTN_REQUEST, RCOL.request[2], 18)
 	r.request:SetPoint("LEFT", RCOL.request[1], 0)
 	r.request:SetScript("OnClick", function(self) if r.data and r.data.recipe then GH:ShowRequestPopup(r.data, self) end end)
@@ -131,6 +146,8 @@ end
 local DIR_PARTS = { "name", "prof", "skill", "spec", "recipes", "seen" }
 local REC_PARTS = { "icon", "rname", "rprof", "crafters" }
 
+local CD_PARTS = { "cdName", "cdState" }
+
 local function Show(r, list, on) for _, k in ipairs(list) do r[k]:SetShown(on) end end
 
 local function CraftersText(cs)
@@ -159,6 +176,13 @@ local function FillRow(r, d)
 	Show(r, DIR_PARTS, not isHeader and not isRecipe)
 	Show(r, REC_PARTS, isRecipe)
 	r.whisper:SetShown(not isHeader and not isRecipe and not d.isSelf and not d.mine) -- never yourself / your alts
+	-- the first cooldown (ready ones first); a crafter's row under a recipe: that recipe's
+	local cd = d.crafter and { name = GH:RecipeName(d.of), state = d.crafter.cd, at = d.crafter.cdAt } or (d.cds and d.cds[1])
+	Show(r, CD_PARTS, cd ~= nil)
+	for _, k in ipairs({ "spec", "recipes", "seen" }) do if cd then r[k]:Hide() end end
+	r.name:SetAlpha(d.crafter and not d.online and 0.55 or 1)
+	r.whisper:SetEnabled(not d.crafter or d.online)
+	r.whisper:SetGreyed(d.crafter ~= nil and not d.online)
 	r.request:SetShown(isRecipe)
 	r.ask:SetShown(isRecipe and not GH.m3.hidden and GH:FeatureOn("prof"))
 	if isHeader then
@@ -185,11 +209,22 @@ local function FillRow(r, d)
 		r.ask:SetGreyed(not can)
 		return
 	end
-	local shown = U.ClassColored(d.name, d.class)
+	local shown = GH:ListName(d.name, d.class)
 	if d.mine == "self" then shown = L.PROF_YOU:format(shown)
 	elseif d.mine == "alt" then shown = L.PROF_YOU_ALT:format(shown) end
 	r.name:SetText(shown)
 	r.prof:SetText(GH:ProfName(d.line))
+	if cd then
+		r.cdName:SetText(d.cds and #d.cds > 1 and L.CD_MORE:format(cd.name, #d.cds - 1) or cd.name or "")
+		r.cdState:SetText(GH:CooldownText(cd.state, cd.at))
+		local c = CD_COLOR[d.online and cd.state or "unknown"] or CD_COLOR.unknown
+		r.cdState:SetTextColor(c[1], c[2], c[3])
+	end
+	if d.crafter then
+		r.skill:SetText(tostring(d.rank or "-"))
+		if d.mine == "alt" then r.cdState:SetText(L.PROF_ALT_HINT) end
+		return
+	end
 	r.skill:SetText(d.rank and d.max and ("%d/%d"):format(d.rank, d.max) or tostring(d.rank or "-"))
 	r.spec:SetText(d.spec or "-")
 	r.recipes:SetText(d.recipes > 0 and tostring(d.recipes) or "-")
@@ -233,12 +268,28 @@ function GH:ProfRowTooltip(owner, d)
 				GameTooltip:AddDoubleLine(U.ShortName(c.name), (c.online and L.PROF_ONLINE or "") .. "  " .. tostring(c.rank or ""),
 					g, g, g, c.online and 0.45 or 0.6, c.online and 0.9 or 0.6, c.online and 0.45 or 0.6)
 			end
+			if c.cd then GameTooltip:AddLine("   " .. self:CooldownText(c.cd, c.cdAt), unpack(CD_COLOR[c.cd])) end
 		end
 	else
 		GameTooltip:AddLine(U.ClassColored(d.name, d.class))
 		local line = self:ProfLine(d.name)
 		if line then GameTooltip:AddLine(line, 1, 1, 1, true) end
 		if d.old then GameTooltip:AddLine(L.PROF_UPDATING, 0.6, 0.6, 0.6) end
+		if d.crafter then
+			GameTooltip:AddLine(L.CD_CRAFTER:format(self:ProfName(d.line), tostring(d.rank or "?"),
+				d.online and (U.CleanText(d.zone, 40) or "?") or L.PROF_OFFLINE), 0.8, 0.8, 0.8)
+			if d.crafter.cd == "unknown" and not d.mine then GameTooltip:AddLine(L.CD_UNKNOWN_TIP, 0.62, 0.57, 0.56, true) end
+		end
+		-- with a cooldown the row has no room for these
+		if d.cds and #d.cds > 0 then
+			if d.spec then GameTooltip:AddLine(d.spec, 0.8, 0.8, 0.8) end
+			for i, x in ipairs(d.cds) do
+				if i > 6 then break end
+				local c = CD_COLOR[x.state]
+				GameTooltip:AddDoubleLine(x.name, self:CooldownText(x.state, x.at), 1, 1, 1, c[1], c[2], c[3])
+			end
+			if not d.online and d.lastSeen then GameTooltip:AddLine(L.PROF_OFFLINE .. ", " .. L.AGO:format(U.Ago(U.Now() - d.lastSeen)), 0.6, 0.6, 0.6) end
+		end
 	end
 	GameTooltip:Show()
 end
@@ -315,7 +366,7 @@ function GH:ShowRequestPopup(d, anchor)
 		elseif c then
 			local online = c.online and GH:IsOnline(c.name)
 			b.crafter = online and c.name or nil -- offline: the button does nothing (greyed)
-			b:SetLabel(("%s  (%s)"):format(U.ShortName(c.name), online and L.PROF_ONLINE or L.PROF_OFFLINE))
+			b:SetLabel(("%s  (%s)"):format(U.ShortName(c.name), online and (c.cd and self:CooldownText(c.cd, c.cdAt) or L.PROF_ONLINE) or L.PROF_OFFLINE))
 			b:SetEnabled(online and true or false)
 			b:SetGreyed(not online)
 		end
@@ -330,30 +381,54 @@ end
 -- Building the tab
 ------------------------------------------------------------------------
 local function MakeFilter(parent, db)
-	local function label() return L.PROF_FILTER_FMT:format(L.PROF_FILTER[db.profFilter] or L.PROF_FILTER.all) end
-	local dd = W.Dropdown(parent, 170)
-	if dd then
-		dd:SetupMenu(function(_, root)
-			for _, key in ipairs(GH.PROF_FILTERS) do
-				root:CreateRadio(L.PROF_FILTER[key] or key, function() return db.profFilter == key end, function()
-					db.profFilter = key
-					GH:DrawProfessionsTab(true)
-				end)
-			end
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(GH.PAGE_W - 4, 24)
+	f.chips = {}
+	local x = 0
+	for i, key in ipairs(GH.PROF_FILTERS) do
+		local b = W.Chip(f, L.PROF_FILTER[key] or key, CHIP_W[key] or 80, 24)
+		b:SetPoint("LEFT", x, 0)
+		b:SetScript("OnClick", function()
+			db.profFilter = key
+			GH:DrawProfessionsTab(true)
 		end)
-		dd.labelFn = label
-		return dd
+		b.key = key
+		f.chips[i] = b
+		x = x + (CHIP_W[key] or 80) + 4
 	end
-	local b = W.Button(parent, "", 170, 24)
-	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	b:SetScript("OnClick", function(_, button)
-		local list, i = GH.PROF_FILTERS, 1
-		for k, v in ipairs(list) do if v == db.profFilter then i = k end end
-		db.profFilter = list[(i - 1 + (button == "RightButton" and -1 or 1)) % #list + 1]
-		GH:DrawProfessionsTab(true)
-	end)
-	b.labelFn = label
-	return b
+	f.used = x - 4
+	function f:Draw(key) for _, b in ipairs(self.chips) do b:SetActive(b.key == key) end end
+	return f
+end
+
+local function MakeCooldowns(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(LIST_W + 20, CD_H - 6)
+	f.title = W.Text(f, "GameFontNormalSmall", L.CD_YOURS)
+	f.title:SetPoint("TOPLEFT", 4, 0)
+	f.cards = {}
+	for i = 1, CD_CARDS do
+		local b = CreateFrame("Frame", nil, f)
+		b:SetSize(200, 42)
+		if i == 1 then b:SetPoint("TOPLEFT", 0, -16) else b:SetPoint("LEFT", f.cards[i - 1], "RIGHT", 8, 0) end
+		W.Box(b)
+		b.bar = b:CreateTexture(nil, "ARTWORK")
+		b.bar:SetPoint("TOPLEFT")
+		b.bar:SetPoint("BOTTOMLEFT")
+		b.bar:SetWidth(3)
+		b.icon = W.Icon(b, 30)
+		b.icon:SetPoint("LEFT", 12, 0)
+		b.name = W.Text(b, "GameFontHighlight")
+		b.name:SetPoint("TOPLEFT", 52, -6)
+		b.name:SetPoint("RIGHT", -6, 0)
+		b.state = W.Text(b, "GameFontHighlightSmall")
+		b.state:SetPoint("BOTTOMLEFT", 52, 7)
+		b.state:SetPoint("RIGHT", -6, 0)
+		b:Hide()
+		f.cards[i] = b
+	end
+	f:Hide()
+	return f
 end
 
 -- Plain rows (when the ScrollBox templates are missing): mouse wheel scrolls.
@@ -369,7 +444,7 @@ local function MakePlainList(tab, area)
 	end
 	area:EnableMouseWheel(true)
 	area:SetScript("OnMouseWheel", function(_, delta)
-		local max = math.max(0, #(tab.data or {}) - #tab.rows)
+		local max = math.max(0, #(tab.data or {}) - (tab.fits or #tab.rows))
 		tab.offset = math.max(0, math.min(max, tab.offset - delta * 3))
 		GH:DrawProfRows()
 	end)
@@ -382,50 +457,53 @@ function GH:BuildProfessionsTab(page)
 
 	-- toolbar strip at the top of the page, above the list (0.6.0-beta.3: out of the tab row)
 	local search = W.EditBox(page, 260, 22, 40, L.PROF_SEARCH_HINT, "search")
-	search:SetPoint("TOPLEFT", page, "TOPLEFT", search.ghTemplate and 12 or 6, -3)
+	search:SetPoint("TOPLEFT", page, "TOPLEFT", search.ghTemplate and 12 or 6, -6)
 	search:HookScript("OnEnterPressed", function(s) s:ClearFocus() end)
 	search:HookScript("OnEscapePressed", function(s) s:SetText(""); s:ClearFocus(); GH:DrawProfessionsTab(true) end)
 	search:HookScript("OnTextChanged", function() GH:WantRecipeLists(); GH:DrawProfessionsTab(true) end)
 	tab.search = search
 
-	tab.filter = MakeFilter(page, db)
-	tab.filter:SetPoint("LEFT", search, "RIGHT", 12, 0)
-	W.Tooltip(tab.filter, L.PROF_FILTER_TIP)
 
 	tab.online = W.CheckButton(page, L.PROF_ONLINE_ONLY, 110)
-	tab.online:SetPoint("LEFT", tab.filter, "RIGHT", 12, 0)
+	tab.online:SetPoint("LEFT", search, "RIGHT", 14, 0)
 	tab.online:SetScript("OnClick", function()
 		db.profOnline = not db.profOnline
 		GH:DrawProfessionsTab(true)
 	end)
 
+	-- one button per profession
+	tab.filter = MakeFilter(page, db)
+	tab.filter:SetPoint("TOPLEFT", 2, -GH.TOOLBAR_H)
+	tab.cooldowns = MakeCooldowns(page)
+	tab.cooldowns:SetPoint("TOPLEFT", 2, -LIST_TOP)
+
 	-- list inset with column titles
 	local inset = W.Inset(page)
-	inset:SetPoint("TOPLEFT", 2, -GH.TOOLBAR_H)
-	inset:SetPoint("BOTTOMLEFT", 2, 24)
+	inset:SetPoint("TOPLEFT", 2, -LIST_TOP - 21)
+	inset:SetPoint("BOTTOMLEFT", 2, 28)
 	inset:SetWidth(LIST_W + 20)
 	tab.listInset = inset
-	local headBar = CreateFrame("Frame", nil, inset)
-	headBar:SetAllPoints(inset)
 	tab.heads, tab.rheads = {}, {}
-	for _, h in ipairs({ { "name", L.PCOL_CRAFTER }, { "prof", L.PCOL_PROF }, { "skill", L.PCOL_SKILL },
-		{ "spec", L.PCOL_SPEC }, { "recipes", L.PCOL_RECIPES }, { "seen", L.PCOL_SEEN } }) do
-		local fs = W.Text(headBar, "GameFontDisableSmall", h[2])
-		fs:SetPoint("TOPLEFT", inset, "TOPLEFT", 6 + COL[h[1]][1], -6)
-		tab.heads[#tab.heads + 1] = fs
+	local function Heads(list, out)
+		local x = 0
+		for _, h in ipairs(list) do
+			local b = W.ColumnTab(page, h[1], h[2])
+			b:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 1 + x, -1)
+			b:EnableMouse(false)
+			x = x + h[2]
+			out[#out + 1] = b
+		end
 	end
-	for _, h in ipairs({ { "rname", L.PCOL_RECIPE }, { "prof", L.PCOL_PROF }, { "crafters", L.PCOL_CRAFTERS } }) do
-		local fs = W.Text(headBar, "GameFontDisableSmall", h[2])
-		fs:SetPoint("TOPLEFT", inset, "TOPLEFT", 6 + RCOL[h[1]][1], -6)
-		tab.rheads[#tab.rheads + 1] = fs
-	end
+	Heads({ { L.PCOL_CRAFTER, 122 }, { L.PCOL_PROF, 102 }, { L.PCOL_SKILL, 58 }, { L.PCOL_SPEC, 98 }, { L.PCOL_RECIPES, 50 },
+		{ L.PCOL_SEEN, 186 } }, tab.heads)
+	Heads({ { L.PCOL_RECIPE, 208 }, { L.PCOL_PROF, 92 }, { L.PCOL_CRAFTERS, 316 } }, tab.rheads)
 
 	local area = CreateFrame("Frame", nil, inset)
-	area:SetPoint("TOPLEFT", 6, -22)
+	area:SetPoint("TOPLEFT", 6, -5)
 	area:SetPoint("BOTTOMLEFT", 6, 4)
 	area:SetWidth(LIST_W + 12)
 	tab.listArea = area
-	tab.listHeight = PAGE_H - GH.TOOLBAR_H - 24 - 22 - 4
+	tab.listHeight = PAGE_H - LIST_TOP - 21 - 28 - 9
 	local box, bar = W.ScrollList(area, ROW_H, function(r, d)
 		if not r.ghRow then SetupRow(r) end
 		FillRow(r, d)
@@ -447,8 +525,8 @@ function GH:BuildProfessionsTab(page)
 
 	-- right panel: your professions + rare recipes
 	local panel = W.Inset(page)
-	panel:SetPoint("TOPLEFT", LIST_W + 26, 0)
-	panel:SetPoint("BOTTOMRIGHT", -2, 24)
+	panel:SetPoint("TOPLEFT", GH.SIDE_PANEL_X, -LIST_TOP)
+	panel:SetPoint("BOTTOMRIGHT", -2, 28)
 	tab.panel = panel
 	local t1 = W.Text(panel, "GameFontNormalLarge", L.PROF_YOURS)
 	t1:SetPoint("TOPLEFT", 12, -12)
@@ -480,13 +558,13 @@ function GH:BuildProfessionsTab(page)
 	tab.footer:SetPoint("BOTTOMLEFT", 8, 8)
 	local fr = W.Text(page, "GameFontNormalSmall", L.PROF_FOOTER_RIGHT, "RIGHT")
 	fr:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 8 + LIST_W, 8)
-	fr:SetWidth(400)
+	fr:SetWidth(300)
 	tab.footerRight = fr
 
 	-- fair trade (Features.lua): not sharing your professions = only this note, with a Share button
 	local lock = W.Inset(page)
-	lock:SetPoint("TOPLEFT", 2, 0)
-	lock:SetPoint("BOTTOMRIGHT", -2, 24)
+	lock:SetPoint("TOPLEFT", 2, -GH.TOOLBAR_H)
+	lock:SetPoint("BOTTOMRIGHT", -2, 28)
 	lock.text = W.Text(lock, "GameFontHighlight")
 	lock.text:SetPoint("TOP", 0, -150)
 	lock.text:SetWidth(520)
@@ -514,7 +592,7 @@ function GH:BuildProfessionsTab(page)
 end
 
 -- Tab registry (UI\MainFrame.lua): the second tab, only while the professions feature is on.
-GH:RegisterTab({ key = "professions", order = 20, label = "TAB_PROF", sub = "WIN_SUB_PROF", tip = "TAB_TIP_PROF", feature = "prof",
+GH:RegisterTab({ key = "professions", order = 20, sub = "WIN_SUB_PROF", feature = "prof",
 	show = function(gh, page) gh:ShowProfessionsTab(page) end })
 
 -- MainFrame ShowTab("professions"): build once, then draw. First use starts fetching lists.
@@ -534,6 +612,10 @@ function GH:DrawProfessionsTab(toTop)
 	end
 	if tab.lock then
 		tab.lock:SetShown(not can)
+		if not can then tab.cooldowns:Hide() end
+		if not can then
+			for _, list in ipairs({ tab.heads, tab.rheads }) do for _, b in ipairs(list) do b:Hide() end end
+		end
 		if not can then
 			tab.lock.text:SetText(self:LockedText("prof", L.FAIR_PROF_LOCKED))
 			tab.lock.button:SetShown(why == "off")
@@ -546,7 +628,8 @@ function GH:DrawProfessionsTab(toTop)
 	local valid = false
 	for _, k in ipairs(self.PROF_FILTERS) do if k == filter then valid = true end end
 	if not valid then filter = "all"; db.profFilter = "all" end
-	tab.filter:SetLabel(tab.filter.labelFn())
+	tab.filter:Draw(filter)
+	self:DrawOwnCooldowns()
 	tab.online:SetActive(db.profOnline)
 	local text = tab.search:GetText() or ""
 	local searching = #text >= 2
@@ -574,6 +657,33 @@ function GH:DrawProfessionsTab(toTop)
 	self:DrawProfPanel()
 end
 
+-- "Your cooldowns": shown when you have any; the list starts lower then.
+function GH:DrawOwnCooldowns()
+	local tab = self.profTab
+	local f = tab.cooldowns
+	local list = self:OwnCooldowns()
+	f:SetShown(#list > 0)
+	for i, b in ipairs(f.cards) do
+		local x = list[i]
+		b:SetShown(x ~= nil)
+		if x then
+			b:SetWidth((LIST_W + 20 - (math.min(#list, CD_CARDS) - 1) * 8) / math.min(#list, CD_CARDS))
+			local icon = C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(x.id)
+			b.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+			b.name:SetText(i == CD_CARDS and #list > CD_CARDS and L.CD_MORE:format(x.name, #list - CD_CARDS) or x.name)
+			b.state:SetText(self:CooldownText(x.state, x.at, true))
+			local c = CD_COLOR[x.state]
+			b.state:SetTextColor(c[1], c[2], c[3])
+			b.bar:SetColorTexture(c[1], c[2], c[3], 1)
+		end
+	end
+	local down = #list > 0 and CD_H or 0
+	if tab.down == down then return end
+	tab.down = down
+	tab.listInset:SetPoint("TOPLEFT", 2, -LIST_TOP - 21 - down)
+	tab.fits = math.floor((tab.listHeight - down) / ROW_H)
+end
+
 function GH:DrawProfRows()
 	local tab = self.profTab
 	if not tab then return end
@@ -587,7 +697,7 @@ function GH:DrawProfRows()
 		return
 	end
 	for i, r in ipairs(tab.rows) do
-		local d = tab.data and tab.data[tab.offset + i]
+		local d = i <= (tab.fits or #tab.rows) and tab.data and tab.data[tab.offset + i] or nil
 		r:SetShown(d ~= nil)
 		if d then FillRow(r, d) end
 	end

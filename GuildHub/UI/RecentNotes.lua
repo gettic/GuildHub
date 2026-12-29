@@ -75,6 +75,7 @@ end
 
 -- My status: "... Recent notes (N)".
 function GH:UpdateRecentButton()
+	if self.RefreshToday then self:RefreshToday() end
 	local b = self.statusTab and self.statusTab.recent
 	if not b then return end
 	local n = #self:RecentNotes()
@@ -93,7 +94,7 @@ end
 -- The buttons a row gets, rebuilt from the saved kind + sender (a function can't be saved).
 -- Each entry: { text, ok = bool, why = tooltip line or nil, run = fn }. Checked live on every draw.
 ------------------------------------------------------------------------
-local PERSON = { lfg = true, help = true, rez = true, mention = true }
+local PERSON = { lfg = true, help = true, rez = true, mention = true, zone = true, offer = true, fav = true, kudos = true }
 
 local function WhisperState(gh, name)
 	if gh:IsMyChar(name) then return false, L.ACT_WHY.self end

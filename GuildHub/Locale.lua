@@ -47,7 +47,7 @@ L.OPT_DEBUG         = "Debug mode"
 L.OPT_DEBUG_DESC    = "Show every addon message that is sent or received in the chat window."
 L.OPT_OFFICER_HDR   = "Officer ranks"
 L.OPT_OFFICER       = "Officers are ranks up to and including"
-L.OPT_OFFICER_DESC  = "Only the Guild Master can change this. It is shared with everyone in the guild who has Guild Hub."
+L.OPT_OFFICER_DESC  = "Only the Guild Master can change this. Guildmates with Guild Hub get it from the Guild Master, while both are online."
 L.OPT_OFFICER_SET   = "officer ranks set: up to and including \"%s\"."
 L.OPT_NOT_GM        = "Set by the Guild Master. Current setting: up to and including \"%s\"."
 
@@ -69,7 +69,34 @@ L.OPT_SHAREGROUP_DESC = "Shows guildmates with Guild Hub how many players are in
 -- Window and status board
 L.WIN_TITLE         = "Guild Hub"
 L.WIN_SUB           = "/ghub · status board"
-L.TAB_STATUS        = "Status"
+-- The side menu (UI\Menu.lua): places, their pages, and a line about each place
+L.MENU_TODAY        = "Today"
+L.MENU_TIP_TODAY    = "Tonight's raid, who wants to play, new offers, your status and your last notes."
+L.MENU_OFFERS       = "Offers"
+L.MENU_PEOPLE       = "People"
+L.MENU_HELP         = "Help and crafting"
+L.MENU_RAID         = "Raid"
+L.MENU_GUILD        = "Guild"
+L.MENU_OFFICERS     = "Officers"
+L.MENU_TIP_PEOPLE   = "Who is online, what they are doing and where they are."
+L.MENU_TIP_HELP     = "Who can help right now, and who can craft what."
+L.MENU_TIP_RAID     = "Tonight's raid, who is ready, and the raid plan."
+L.MENU_TIP_GUILD    = "Who the guild looks for, and its new members."
+L.MENU_TIP_OFFICERS = "Recruiting, officer lists and the addon check. Only officers see this."
+L.MENU_ONLINE       = "Online now"
+L.MENU_MAP          = "Map"
+L.MENU_CRAFTERS     = "Crafters"
+L.MENU_TONIGHT      = "Tonight"
+L.MENU_READY        = "Who is ready"
+L.MENU_PLAN         = "Plan"
+L.MENU_MAKEUP       = "Makeup"
+L.MENU_RECRUITING   = "Recruiting"
+L.MENU_NEWMEM       = "New members"
+L.MENU_ADBUILD      = "Guild ad"
+L.MENU_OFFLISTS     = "Officer lists"
+L.MENU_TRIALS       = "Suggestions"
+L.MENU_AUDIT        = "Addon check"
+L.PICK_HINT         = "Click a name, then a button."
 L.TAB_SETTINGS      = "Settings"
 L.WIN_SUB_SETTINGS  = "/ghub · settings"
 L.SETTINGS_TIP      = "Settings"
@@ -109,7 +136,7 @@ L.BTN_WHISPER       = "Whisper"
 L.BTN_INVITE        = "Invite"
 L.BTN_MUTE          = "Mute"
 L.BTN_CLEAR         = "Clear"
-L.FOOTER            = "%d online · %d with Guild Hub"
+L.FOOTER            = "%d online · %d with addon"
 L.FOOTER_RIGHT      = "Statuses clear after the time picked (1-8 h)"
 L.LASTS_FMT         = "Lasts: %d h"
 L.LASTS_TIP         = "How long your status stays up (1, 2, 4 or 8 hours). Left-click: longer · Right-click: shorter. Every new status starts at 1 hour."
@@ -150,7 +177,7 @@ L.INVITE_FALLBACK   = "the game didn't let Guild Hub invite directly, so \"/invi
 -- Tests
 L.TEST_ACTIVITY     = "activity: %s · auto sharing %s · last spell ID %s · quest turned in %s · XP gained %s · resting %s · instance %s · instance ID %s"
 L.TEST_EXPIRE       = "your status now looks older than its time; it should clear within 30 seconds."
-L.TEST_UI           = "window art: gear %s · Blizzard frame %s · Blizzard tabs %s · scrolling list %s · drop-down menus %s"
+L.TEST_UI           = "window art: metal frame %s · red buttons %s · scrolling list %s · drop-down menus %s"
 L.TEST_EXPIRE_NONE  = "you have no status set. Pick one first (open /ghub)."
 L.YES, L.NO, L.NEVER = "yes", "no", "never"
 L.TEST_NEWDNG      = "new instances seen this session (instance ID, name, the map spot before going in): %s"
@@ -166,7 +193,6 @@ L.T_LESS_MIN        = "<1 min"
 L.T_JUSTNOW         = "less than a minute"
 
 -- Professions (step 3)
-L.TAB_PROF          = "Professions"
 L.WIN_SUB_PROF      = "/ghub · who can craft what"
 L.HELP_TEST4        = "  /ghub test prof - show what the game tells Guild Hub about your professions (open a profession window first)"
 L.HELP_SELFTEST     = "  /ghub selftest - Guild Hub checks its own window and data and shows one line to copy (selftest full: all tabs)"
@@ -182,10 +208,8 @@ L.SPEC = { -- only used if the game doesn't name the spell
 }
 L.PROF_FILTER = {
 	all = "All", alch = "Alchemy", bs = "Blacksmithing", ench = "Enchanting", eng = "Engineering",
-	lw = "Leatherworking", tail = "Tailoring", cook = "Cooking", aid = "First Aid", gather = "Gathering and Fishing",
+	lw = "Leatherworking", tail = "Tailoring", cook = "Cooking", aid = "First Aid", gather = "Gathering",
 }
-L.PROF_FILTER_FMT   = "Profession: %s"
-L.PROF_FILTER_TIP   = "Show one profession only."
 L.PROF_ONLINE_ONLY  = "Online only"
 L.PROF_SEARCH_HINT  = "Search item or recipe"
 L.PCOL_CRAFTER, L.PCOL_PROF, L.PCOL_SKILL, L.PCOL_SPEC = "CRAFTER", "PROFESSION", "SKILL", "SPECIALIZATION"
@@ -242,7 +266,7 @@ L.TEST_PROF         = "professions: %s · window %s · learned %s of %s · outpu
 L.OPT_FEAT_HDR      = "Features"
 L.OPT_FEAT_INFO     = "Switch parts of Guild Hub on or off for yourself. Officers can also switch a part off for the whole guild."
 L.OPT_FEAT_PROF     = "Professions"
-L.OPT_FEAT_PROF_DESC = "The Professions tab, recipe scans, the tooltip line and professions messages. To stop sharing, use \"Share my professions\" in What I share (then the tab is locked too: fair trade)."
+L.OPT_FEAT_PROF_DESC = "The Crafters page, recipe scans, the tooltip line and professions messages. To stop sharing, use \"Share my professions\" in What I share (then the page is locked too: fair trade)."
 L.OPT_FEAT_REC      = "Keep guild history on this computer"
 L.OPT_FEAT_REC_DESC = "Saves on this computer only (nothing is sent): when Guild Hub first saw each member, how many guildmates are online at each hour (totals only), level milestones, boss kills and attempts, the guild event log and the message of the day. Later versions show these as firsts, anniversaries and the online heatmap."
 L.OPT_FEAT_GUILD    = "Off for the whole guild"
@@ -270,7 +294,7 @@ L.CARD_MAP_ZONE     = "Zone only"
 L.CARD_MAP_NOTNOW   = "Not now"
 
 L.FAIR_TRIAL        = "Trial accounts can't share, so these features are locked."
-L.FAIR_PROF_LOCKED  = "Share your professions to see the guild's crafters.\n\nFair trade: the directory, recipe search, the \"crafted by\" tooltip line and new rare recipes are for players who share their own professions."
+L.FAIR_PROF_LOCKED  = "You don't share your professions.\n\nSo you don't see what others can make, or their cooldowns. They don't see yours either.\n\nFair trade: the crafters, recipe search, the \"crafted by\" tooltip line and new rare recipes are for players who share their own professions."
 L.FAIR_PROF_BUTTON  = "Share my professions"
 L.TIP_GRP_LOCKED    = "Share your group size to see guildmates' groups (Settings > What I share)."
 
@@ -353,14 +377,14 @@ L.GUIDE_SUM_PROF      = "Share your professions"
 L.GUIDE_SUM_POS       = "Show your position on the map"
 L.GUIDE_SUM_GRP       = "Share your group size"
 L.GUIDE_SUM_BOARD     = "The status board"
-L.GUIDE_SUM_MEMBERS   = "The Recruiting tab"
+L.GUIDE_SUM_MEMBERS   = "The Recruiting page"
 L.GUIDE_AGAIN         = "Open this again any time with /ghub start."
 -- page 2
 L.GUIDE_PROF_TITLE    = "Share your professions"
 L.GUIDE_PROF_BODY     = "Then guildmates can find who crafts what, and you can search their recipes too."
 L.GUIDE_PROF_ROW      = "Share my professions"
 L.GUIDE_PROF_ROW_TODO = "Step 1: turn this on. Shares your professions, skill levels and recipes with the guild."
-L.GUIDE_PROF_ROW_DONE = "On. You can use the Professions tab and the recipe search."
+L.GUIDE_PROF_ROW_DONE = "On. You can use the Crafters page and the recipe search."
 L.GUIDE_HEAD_WINDOWS  = "Open each profession window once"
 L.GUIDE_WIN_READ      = "Read: %d recipes."
 L.GUIDE_WIN_UNREAD    = "Not read yet: open it once from your spellbook."
@@ -411,16 +435,14 @@ L.OPT_GUIDE           = "Getting started"
 L.OPT_GUIDE_DESC      = "Shows the Getting started card again: what to share and what to open."
 
 -- Guild Recruiter (R1): the Recruiting tab (key members), its Overview page, /ghub recruit, /ghub ad, the macros
-L.TAB_MEMBERS         = "Recruiting"
 L.WIN_SUB_MEMBERS     = "/ghub · recruiting"
 L.OPT_FEAT_RECRUIT    = "Guild Recruiter"
-L.OPT_FEAT_RECRUIT_DESC = "The Recruiting tab: what the guild needs, the guild makeup, the officers' ad (Copy, Post in General / Trade) and a note when someone joins."
+L.OPT_FEAT_RECRUIT_DESC = "The Recruiting page: what the guild needs, the guild makeup, the officers' ad (Copy, Post in General / Trade) and a note when someone joins."
 L.OPT_RECRUIT_TOASTS  = "Show a note when someone joins the guild"
 L.OPT_RECRUIT_TOASTS_DESC = "A small note with a Say welcome button (it only fills the guild chat box)."
 L.HELP_RECRUIT        = "  /ghub recruit - the guild's recruitment text to copy (for Discord or forums)"
 L.HELP_AD             = "  /ghub ad general | trade - post the guild's ad in General or Trade (for a macro; once an hour, the guild twice an hour)"
 L.HELP_TESTPOST       = "  /ghub test post - checks that posting works (sends one test line to your own private ghtest channel)"
-L.REC_SIDE_RECRUIT    = "Overview"
 L.REC_NEED_TITLE      = "We need"
 L.REC_ROLE_T          = "Tanks"
 L.REC_ROLE_H          = "Healers"
@@ -489,9 +511,9 @@ L.MAC_NOAPI           = "This game version can't make macros."
 L.MAC_TAKEN           = "You already have macros with this name: rename one in /macro."
 L.MAC_FULL            = "No free character macro slot (%d/%d): delete one in /macro."
 L.MAC_FAILED          = "The game didn't make the macro."
-L.MAC_MADE            = "made the post button \"%s\". Drag it to your bar from the Recruiting tab or /macro."
+L.MAC_MADE            = "made the post button \"%s\". Drag it to your bar from the Recruiting page or /macro."
 L.MAC_UPDATED         = "updated the macro \"%s\"."
-L.AD_USAGE            = "use /ghub ad general or /ghub ad trade (or the Post buttons on the Recruiting tab)."
+L.AD_USAGE            = "use /ghub ad general or /ghub ad trade (or the Post buttons on the Recruiting page)."
 L.AD_FEATURE_OFF      = "the Guild Recruiter is switched off (Settings > Features)."
 L.AD_POST_OFF         = "posting in General/Trade is off. Ask an officer to turn it on. /ghub recruit still shows the ad to copy."
 L.AD_NO_TEXT          = "your officers haven't written a recruitment text yet."
@@ -550,7 +572,6 @@ L.TPOST_STEP2         = "  2. Open /macro, drag \"GH Test Post\" to your bar and
 L.TPOST_STEP3         = "  3. Send the \"test post\" line that appears."
 L.TPOST_STEP4         = "  4. Then /ghub test post remove, and /leave the ghtest channel."
 -- Guild Recruiter R2: officers' lists (Prospects, Don't invite), name menu, Invite to guild
-L.REC_SIDE_OFFICER    = "Officer lists"
 L.OFF_PROS_TITLE      = "Prospects"
 L.OFF_DNI_TITLE       = "Don't invite"
 L.OFF_PROS_EMPTY      = "No prospects. Right-click a player's name and pick Add to prospects (Guild Hub group)."
@@ -591,7 +612,6 @@ L.INV_SENT            = "guild invite sent to %s."
 L.INV_FALLBACK        = "the game blocked the invite: /ginvite is in your chat box, press Enter to send it."
 
 -- Guild Recruiter (R3): Suggest to officers, Trials, the spotter, guild totals
-L.REC_SIDE_TRIALS     = "Suggestions & trials"
 L.MENU_SUGGEST        = "Suggest to officers"
 L.MENU_TRIAL_START    = "Start trial"
 L.MENU_TRIAL_DAYS     = "%d days"
@@ -636,7 +656,6 @@ L.REC_TOTALS_OFF      = "Turn on Guild history (Settings > Features) to see the 
 L.REC_REJOINED        = "%s left on %s and is back."
 
 -- Guild Recruiter R5: the ad builder (officers pick from fixed lists; Guild Hub writes the ad)
-L.REC_SIDE_ADBUILD    = "Ad builder"
 L.ADB_TITLE           = "Ad builder"
 L.ADB_SUB             = "Pick from the lists and Guild Hub writes the ad."
 L.ADB_SIZE            = "Raid size"
@@ -693,7 +712,6 @@ L.ADB_L_DC            = "Discord: %s"
 L.COPY_LONG           = "Long post (Discord / forums)"
 
 -- Guild Recruiter R6: buddies for new members and "gone quiet" (officers)
-L.REC_SIDE_NEWMEM     = "New members"
 L.BUD_TITLE           = "Buddies"
 L.BUD_ABOUT           = "A buddy helps a new member in their first two weeks: say hi, answer questions, take them along. Officers pair them up."
 L.BUD_TICK            = "I'll be a buddy for new members"
@@ -734,7 +752,6 @@ L.JOIN_BUDDY_TIP      = "Opens Recruiting > New members, where you pair them wit
 L.WELCOME_CARD_BUDDY  = "Your buddy: %s."
 
 -- 0.6.0-beta.3: Map tab, name menu, actions (plans\next-beta)
-L.TAB_MAP             = "Map"
 L.WIN_SUB_MAP         = "/ghub · who is where"
 L.MAP_SEARCH_HINT     = "Search name or zone"
 L.MAP_ADDON_ONLY      = "Guild Hub users only"
@@ -768,7 +785,7 @@ L.MAP_DUNGEONS_TITLE  = "Dungeons now"
 L.MAP_DUNGEONS_NONE   = "Nobody in a dungeon."
 L.MAP_TICK_MINIMAP    = "Dots on the minimap"
 L.MAP_TICK_AFK        = "Hide my dot while AFK"
-L.HELP_MAP            = "  /ghub map - open the Map tab (who is where)"
+L.HELP_MAP            = "  /ghub map - open the Map page (who is where)"
 
 L.MENU_YOU            = "(you)"
 L.MENU_YOUR_ALT       = "(your alt)"
@@ -796,7 +813,7 @@ L.ACT_WHY = {
 	ignored    = "They are on your ignore list.",
 	mapoff     = "The guild map is switched off.",
 	trial      = "Trial accounts can't share, so this is locked.",
-	share      = "Share your exact position first (Map tab).",
+	share      = "Share your exact position first (Map page).",
 	noshare    = "They don't share their exact position.",
 	old        = "Their position is out of date.",
 	nowp       = "No waypoint can be set on that map.",
@@ -845,7 +862,7 @@ L.MY_LFG_AGAIN_TIP    = "Sets the LFG you cleared again (same dungeon and note).
 L.MY_PAUSE            = "Pause alerts 1 h"
 L.MY_PAUSED           = "Alerts paused · %s left"
 L.MY_RESUME           = "Resume"
-L.MY_PAUSE_TIP        = "No pop-up notes for 1 hour. They become a count on the Status tab; their chat line still shows."
+L.MY_PAUSE_TIP        = "No pop-up notes for 1 hour. They become a count on the menu; their chat line still shows."
 L.NEWS_MATCH1         = "1 other wants %s"
 L.NEWS_MATCHN         = "%d others want %s"
 L.NEWS_MATCH_TIP      = "Click to see who, with an Invite button for each."
@@ -860,26 +877,22 @@ L.ACT_WHY.notneed     = "They don't need help right now."
 L.ACT_WHY.muted       = "You muted them."
 L.PAUSE_ON            = "Pop-up notes paused for 1 hour. /ghub pause again to resume."
 L.PAUSE_OFF           = "Pop-up notes are on again."
-L.MM_TIP_HELD1        = "1 note held (see the Status tab)"
-L.MM_TIP_HELDN        = "%d notes held (see the Status tab)"
+L.MM_TIP_HELD1        = "1 note held (open Guild Hub to see it)"
+L.MM_TIP_HELDN        = "%d notes held (open Guild Hub to see it)"
 L.MM_TIP_PAUSED       = "Alerts paused for %s"
 L.OPT_TOAST_BUDGET    = "Quiet: at most 3 pop-up notes per 10 minutes"
-L.OPT_TOAST_BUDGET_DESC = "More notes than that become a count on the Status tab. Their chat lines still show."
+L.OPT_TOAST_BUDGET_DESC = "More notes than that become a count on the menu. Their chat lines still show."
 L.OPT_PAUSE           = "Pause alerts 1 h"
 L.OPT_RESUME          = "Resume alerts"
 L.OPT_PAUSE_DESC      = "No pop-up notes for 1 hour (also /ghub pause)."
 L.HELP_PAUSE          = "  /ghub pause - pause pop-up notes for 1 hour (again: resume)"
 L.HELP_TESTTOAST      = "  /ghub test toast - 5 test notes through the note queue (nothing is sent)"
 L.TEST_TOAST          = "Test note %d. Nothing was sent."
-L.TEST_TOAST_DONE     = "5 test notes: %d shown or waiting, %d held as a count on the Status tab."
+L.TEST_TOAST_DONE     = "5 test notes: %d shown or waiting, %d held as a count on the menu."
 ------------------------------------------------------------------------
 -- 1.0.0-beta.2: quality of life (plans\next-beta-3)
 ------------------------------------------------------------------------
 L.WIN_SUB_COUNTS      = "%d online · %d with Guild Hub"
-L.TAB_TIP_STATUS      = "Who is online and what they are doing."
-L.TAB_TIP_PROF        = "Who can craft what: search recipes and ask a crafter."
-L.TAB_TIP_MAP         = "Where guildmates are, and dungeon counts."
-L.TAB_TIP_MEMBERS     = "New members, trials and the guild ad."
 -- minimap quick menu (right-click)
 L.QM_STATUS           = "My status"
 L.QM_NONE             = "No status"
@@ -928,15 +941,11 @@ L.REQ_NONE_ONLINE     = "None of its crafters is online right now (your own char
 ------------------------------------------------------------------------
 -- 1.0.1: Boards tab, raid check, raid night (plans\next-batch-1.0.x)
 ------------------------------------------------------------------------
-L.TAB_BOARDS          = "Boards"
 L.WIN_SUB_BOARDS      = "/ghub · boards"
-L.TAB_TIP_BOARDS      = "Raid check, lockouts, guild makeup and tonight's raid."
-L.BOARDS_RAID         = "Raid"
-L.BOARDS_MORE         = "More boards (Offers, Needs ...) come in 1.1"
 L.BTN_CLOSE           = "Close"
 L.ROLE_T, L.ROLE_H, L.ROLE_D = "Tank", "Healer", "Damage"
-L.OPT_FEAT_RAID       = "Boards: Raid"
-L.OPT_FEAT_RAID_DESC  = "The Boards tab: raid check (role, Onyxia attunement, lockouts, resistances, durability, reagents), guild makeup and tonight's raid (calendar, summon queue). Also Need a rez notes and the hearthstone line."
+L.OPT_FEAT_RAID       = "Raid"
+L.OPT_FEAT_RAID_DESC  = "The Raid pages: raid check (role, Onyxia attunement, lockouts, resistances, durability, reagents), guild makeup and tonight's raid (calendar, summon queue). Also Need a rez notes and the hearthstone line."
 L.OPT_SHARERAID       = "Share my Raid info"
 L.OPT_SHARERAID_DESC  = "Shares your role, Onyxia attunement, raid lockouts, resistances, lowest durability, class reagent count and your raid-night ticks with guildmates who have Guild Hub. Each part can be switched off under Raid."
 L.OPT_SHAREHEARTH     = "Share my hearthstone location"
@@ -1016,8 +1025,8 @@ L.RAID_MK_ALL         = "All"
 L.RAID_MK_COUNT       = "%d at %s in the guild list"
 L.RAID_MK_FOOTER      = "Roles only from Guild Hub users who set one; everyone else counts as Unknown."
 L.RAID_RECRUIT_ROLE   = "%s x%d"
-L.RAID_RECRUIT_LINE   = "Recruiting: %s · set by officers on the Recruiting tab · nothing new is sent"
-L.RAID_RECRUIT_NONE   = "Recruiting: nothing set by the officers right now (Recruiting tab)."
+L.RAID_RECRUIT_LINE   = "Recruiting: %s · set by officers on the Recruiting page · nothing new is sent"
+L.RAID_RECRUIT_NONE   = "Recruiting: nothing set by the officers right now (Recruiting page)."
 -- Tonight
 L.TN_RAID_FMT         = "Raid: %s"
 L.TN_OPEN_CAL         = "Open calendar"
@@ -1073,7 +1082,7 @@ L.TN_YES              = "yes"
 L.TN_NOTE_NOADDON     = "zone from the raid list"
 L.TN_NOTE_LATE        = "late 15 min"
 L.TN_ME               = "Me:"
-L.TN_ME_NOTE          = "Display only: nothing is whispered, summons are never accepted for you. Also in My status on the Status tab."
+L.TN_ME_NOTE          = "Display only: nothing is whispered, summons are never accepted for you. Also in Your status on the Online now page."
 L.TN_FOOTER           = "Answers go to the game calendar (one click, one answer). The summon queue is read from the raid list and never sent."
 L.TICK_SUMMON         = "Need summon"
 L.TICK_SUMMON_TIP     = "Shows guildmates in the raid that you need a summon. Nothing is whispered. Clears when you leave the raid group."
@@ -1092,7 +1101,7 @@ L.REZ_CHAT            = "%s needs a rez (%s)."
 L.HOVER_HEARTH        = "Hearthstone: %s"
 -- New in 1.0.1 card
 L.NEWIN_TITLE         = "New in v%s"
-L.NEWIN_L1            = "Boards tab: Raid check"
+L.NEWIN_L1            = "Raid: who is ready"
 L.NEWIN_S1            = "Role, Onyxia attunement, durability, reagents and resistances of the guild."
 L.NEWIN_L2            = "Lockouts and guild makeup"
 L.NEWIN_S2            = "Who is saved where, and the guild's classes by role."
@@ -1149,7 +1158,7 @@ L.GEAR_HOVER_OK       = "Gear: all checked slots enchanted"
 L.GEAR_SLOT = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [4] = "Shirt", [5] = "Chest", [6] = "Waist", [7] = "Legs",
 	[8] = "Feet", [9] = "Wrist", [10] = "Hands", [11] = "Finger", [12] = "Finger", [13] = "Trinket", [14] = "Trinket",
 	[15] = "Back", [16] = "Main hand", [17] = "Off hand", [18] = "Ranged", [19] = "Tabard" }
-L.RAID_COL_ENCH       = "Enchants"
+L.RAID_COL_ENCH       = "ENCHANTS"
 L.RAID_ENCH_MISSING   = "%d missing"
 L.RAID_CHECK_ENCH     = "Check enchants"
 L.RAID_CHECK_STOP     = "Stop (%d / %d)"
@@ -1192,8 +1201,6 @@ L.GL_HIDDEN           = "The guild recipe list did not answer: \"Ask guild list\
 ------------------------------------------------------------------------
 -- 1.0.3 officer raid tools (Features\RaidTools.lua, UI\RaidPlanPage.lua)
 ------------------------------------------------------------------------
-L.BOARDS_PLAN         = "Raid plan"
-L.BOARDS_AUDIT        = "Addon check"
 L.OPT_AUDIT           = "Answer officers' addon checks"
 L.OPT_AUDIT_DESC      = "When an officer clicks \"Check addons\", Guild Hub tells only that officer whether you have the addons on the officers' list (its version, missing or switched off). Nothing else about your addons is read or sent. Off: the officer sees \"opted out\"."
 -- addon check
@@ -1288,8 +1295,8 @@ L.PLAN_CLEAR_GROUPS   = "Clear groups"
 L.PLAN_GROUP_SHORT    = "g%d"
 L.PLAN_SIGNUP_TAG     = "signed"
 L.PLAN_GOT            = "Raid plan from %s: %s"
-L.PLAN_GOT_GROUP      = "you are in group %d (Boards > Raid plan)."
-L.PLAN_GOT_NOGROUP    = "see Boards > Raid plan."
+L.PLAN_GOT_GROUP      = "you are in group %d (Raid > Plan)."
+L.PLAN_GOT_NOGROUP    = "see Raid > Plan."
 L.PLAN_MINE_HEAD      = "YOUR ASSIGNMENTS"
 L.PLAN_MINE_TITLE     = "Your assignments · %s"
 L.PLAN_MINE_GROUP     = "%s: group %d"
@@ -1336,6 +1343,15 @@ L.MENTION_TITLE_GUILD = "Guild chat"
 L.MENTION_TITLE_OFFICER = "Officer chat"
 L.MENTION_TEXT_GUILD  = "%s mentioned you in guild chat."
 L.MENTION_TEXT_OFFICER = "%s mentioned you in officer chat."
+-- the same-zone note (Features\ZoneMates.lua)
+L.OPT_ZONE_NOTE       = "Note when a guildmate near my level is in my zone"
+L.OPT_ZONE_NOTE_DESC  = "One quiet note when a guildmate within 5 levels has been in your zone for 2 minutes, at most once per zone in 30 minutes. Never in cities, dungeons, raids or battlegrounds. It uses the guild list and sends nothing."
+L.ZONE_NOTE_TITLE     = "Same zone"
+L.ZONE_NOTE_WHO       = "%s (%d)"
+L.ZONE_NOTE_AND       = "%s and %s"
+L.ZONE_NOTE_MORE      = "%s and %d more"
+L.ZONE_NOTE_ONE       = "%s is in %s too"
+L.ZONE_NOTE_MANY      = "%s are in %s too"
 L.OFF_DNI_HEAD        = "REASON · KEEP · ADDED"
 L.OFF_DNI_NAME_HINT   = "Name"
 L.OFF_DNI_REASON_HINT = "Reason"
@@ -1443,3 +1459,300 @@ L.MM_TIP_LATER        = "Your plan: %s"
 L.HELP_LATER          = "  /ghub later <dungeon> <time> [note] - plan for later today (e.g. strat 20:30); /ghub later clear"
 L.LATER_SLASH_DUNGEON = "Unknown dungeon: %s. Use short names like strat, scholo, brd, lbrs, hot."
 L.DNI_OPEN            = "Open list"
+-- 1.1.4 Quest buddies (Features\Quests.lua; plans\v1.1.4-quest-buddies\PLAN.md part A)
+L.OPT_FEAT_QUESTS      = "Quest buddies"
+L.OPT_FEAT_QUESTS_DESC = "See which of your quests a guildmate has too: \"Also on: ...\" on their hover card."
+L.OPT_SHAREQUESTS      = "Share my quests"
+L.OPT_SHAREQUESTS_DESC = "Which quests in your log you still have to do (done ones are left out), sent to guildmates who use Guild Hub: only quest numbers and the dungeon a quest is for, never your progress, zone or position, and never from inside a dungeon. They see \"Also on: ...\" on your hover card. Off: guildmates drop your list, and you don't see theirs either (fair trade)."
+L.QUEST_ALSO           = "Also on: %s"
+L.QUEST_MORE           = " (+%d more)"
+L.QUEST_NO_NAME        = "Quest %d"
+L.QUEST_LOCKED         = "Shared quests: locked. Share your quests to see them (Settings > What I share)."
+-- 1.1.4 part B: the Dungeon quests line in My status (Features\Quests.lua)
+L.DQ_LINE              = "Dungeon quests: %s"
+L.DQ_NONE              = "Dungeon quests: none in your group"
+L.DQ_LOCKED            = "Dungeon quests: locked"
+L.DQ_TIP_TITLE         = "Dungeon quests in your group"
+L.DQ_TIP_NONE          = "Nobody in your group with Guild Hub has a dungeon quest."
+L.DQ_TIP_HINT          = "To give someone a quest: open your quest log and press Share."
+L.DQ_YOU               = "you"
+L.DQ_MORE              = "+%d more"
+L.DQ_NONE_FOR          = "Dungeon quests: %s: none in your group"
+L.DQ_TIP_EMPTY         = "  none in your group"
+
+------------------------------------------------------------------------
+-- The Offers board (Features\Offers.lua; its page comes with the new interface)
+------------------------------------------------------------------------
+L.OFFERS_TITLE     = "Offers"
+L.OFFER_KIND = { portal = "Portal", summon = "Summon", carry = "Carry run", mentor = "Mentor", buddy = "Levelling buddy",
+	craft = "Craft session", play = "Open to play" }
+-- the owner's note: who, what
+L.OFFER_NOTE = {
+	portal = "%s asks for a portal to %s",
+	summon = "%s asks for a summon: %s",
+	carry  = "%s asks to join your carry run: %s",
+	mentor = "%s signed up to be mentored: %s",
+	buddy  = "%s signed up as levelling buddy: %s",
+	craft  = "%s asks for your craft session: %s",
+	play   = "%s wants to play with you: %s",
+}
+-- an example under the boxes of the "Post an offer" window
+L.OFFER_HINT = {
+	portal = "Like: Darnassus, Stormwind (a comma between places)",
+	summon = "Like: Tanaris, 2 more needed to summon",
+	carry  = "Like: Deadmines, for low levels",
+	mentor = "Like: New healers, dungeon basics",
+	buddy  = "Like: Level 30 to 35, Stranglethorn",
+	craft  = "Like: Blacksmithing, bring your own mats",
+	play   = "Like: Any dungeon around level 40 (can be empty)",
+}
+L.OFFER_ANY        = "anything"
+L.OFFER_ALL        = "All kinds"
+L.OFFER_SEARCH     = "Search offers"
+L.OFFER_UNTIL      = "until %s"
+L.OFFER_BUSY       = "busy (in a dungeon)"
+L.OFFER_N_ASKED    = "%d asked"
+L.OFFER_N_SIGNED   = "%d signed up"
+L.OFFER_YOU_ASKED  = "you asked"
+L.OFFER_YOU_SIGNED = "you signed up"
+L.OFFER_REQUEST    = "Request"
+L.OFFER_SIGNUP     = "Sign up"
+L.OFFER_SIGNOFF    = "Sign off"
+L.OFFER_ASKED      = "Asked"
+L.OFFER_PENDING    = "Sending..."
+L.OFFER_CLEAR      = "Take down"
+L.OFFER_POST       = "Post an offer"
+L.OFFER_CHANGE     = "Change my offer"
+L.OFFER_POP_KIND   = "Kind"
+L.OFFER_POP_WHAT   = "What"
+L.OFFER_POP_UNTIL  = "Until"
+L.OFFER_POP_CLOCK  = "your clock"
+L.OFFER_POP_PICK   = "Pick a kind"
+L.OFFER_POP_POST   = "Post"
+L.OFFER_POP_UPDATE = "Update"
+L.OFFER_POP_CANCEL = "Cancel"
+L.OFFER_EMPTY      = "No offers right now. Click \"Post an offer\" to be the first."
+L.OFFER_NONE_FOUND = "No offers match."
+L.OFFER_FOOT       = "%d offers · right-click a name for the name menu"
+L.OFFER_FOOT_ONE   = "%d offer · right-click a name for the name menu"
+L.OFFER_TIP_WHERE  = "Level %d · %s"
+L.OFFER_TIP_BUSY   = "In a dungeon or raid. You can still ask: they see it when they are out."
+L.OFFER_ASKER      = "%s · %s" -- level, zone
+L.OFFER_GONE       = "%s cleared that offer."
+L.OFFER_CHANGED    = "%s changed that offer. Look at it again before you ask."
+L.OFFER_FULL       = "%s's list is full."
+L.OFFER_NO_ANSWER  = "%s didn't answer. Try again in a moment."
+L.OFFER_WHY = {
+	kind    = "Pick a kind first.",
+	text    = "Write what you can help with.",
+	time    = "Pick an end time.",
+	guild   = "You are not in a guild.",
+	gone    = "That offer is over.",
+	self    = "That's one of your own characters.",
+	trial   = "Trial accounts can't send, so they can't post or ask.",
+	pending = "Waiting for their answer.",
+	offline = "They are offline.",
+	asked   = "You asked already. You can ask again after 10 minutes.",
+}
+L.OFFERS_SUB       = "who can help right now"
+L.OFFER_YOU        = "(you)"
+L.OFFER_ALL_N      = "All %d"
+L.OFFER_WHAT_HELP  = "What can you help with?"
+L.OFFER_FILTER     = { all = "All", travel = "Portals and summons", groups = "Groups", mentors = "Mentors", crafting = "Crafting" }
+
+------------------------------------------------------------------------
+-- Today (UI\TodayPage.lua)
+------------------------------------------------------------------------
+L.TODAY_HELLO_MORNING = "Good morning, %s"
+L.TODAY_HELLO_DAY     = "Good afternoon, %s"
+L.TODAY_HELLO_EVENING = "Good evening, %s"
+L.TODAY_HELLO_NIGHT   = "Good night, %s"
+L.TODAY_TONIGHT       = "Today %s"
+L.TODAY_IN            = "In %s"
+L.TODAY_STARTED       = "Started %s ago"
+L.TODAY_RAID          = "Raid"
+L.TODAY_NO_RAID       = "No raid planned"
+L.TODAY_SIGNED        = "You signed up"
+L.TODAY_SIGNED_TIP    = "Click to change your answer on the Tonight page."
+L.TODAY_READY         = "You are ready"
+L.TODAY_CHECK         = "Raid check"
+L.TODAY_READY_TIP     = "What you still need for the raid. Click to see everyone on the Tonight page."
+L.TODAY_PLAY          = "Play with someone now"
+L.TODAY_PLAY_EMPTY    = "Nobody is looking for company right now. Set LFG at the right and guildmates see it."
+L.TODAY_LVL_AGO       = "%s · %s" -- level, how long
+L.TODAY_YOUR_PLAN     = "your plan"
+L.TODAY_OFFERS        = "New offers"
+L.TODAY_OFFERS_EMPTY  = "No offers right now. Post what you can help with under Help and crafting."
+L.TODAY_STATUS        = "Your status"
+L.TODAY_PRESET        = { pvp = "PvP" } -- shorter names for the small buttons
+L.TODAY_NO_STATUS     = "No status set"
+L.TODAY_ADD_NOTE      = "Add a note"
+L.TODAY_MORE          = "more"
+L.TODAY_NOTES         = "Recent notes"
+L.TODAY_NOTES_EMPTY   = "Your last pop-up notes show here for a day."
+
+------------------------------------------------------------------------
+-- Raid > Tonight (UI\TonightPage.lua)
+------------------------------------------------------------------------
+L.TNP_AWAY         = "Not here yet"
+L.TNP_SAVED        = "Saved %d/%d"
+L.TNP_REPAIR       = "Repair %d %%"
+L.TNP_NOT_ATTUNED  = "Not attuned"
+L.TNP_ATTUNE       = "Attunement %d/%d"
+L.TNP_REAGENTS     = "reagents"
+L.TNP_SUMMON       = "Wants a summon"
+L.TNP_LATE         = "Late 15 min"
+L.TNP_READY        = "Ready"
+L.TNP_NO_INFO      = "No raid info"
+L.TNP_CLICK        = "Can click"
+L.TNP_MORE         = "%s +%d"
+L.TNP_OF           = "%d / %d"
+L.TNP_T_READY      = "ready to go"
+L.TNP_T_REPAIR     = "need repair"
+L.TNP_T_ATTUNE     = "not attuned"
+L.TNP_T_SAVED      = "saved already"
+L.TNP_T_REAGENTS   = "low on reagents"
+L.TNP_T_SUMMON     = "want a summon"
+L.TNP_TILE_TIP     = "Click to show only these people. Click again for everyone."
+L.TNP_ROLE         = { t = "Tanks", h = "Healers", d = "Damage", u = "No role set" }
+L.TNP_ME           = "Me tonight"
+L.TNP_ME_NOTE      = "Only shown to guildmates. Nothing is whispered, and a summon is never accepted for you."
+L.TNP_WHO          = "%s %s · %s" -- class, level, zone
+L.TNP_F_DURA       = "Durability"
+L.TNP_F_ATTUNE     = "Onyxia"
+L.TNP_F_REAGENTS   = "Reagents"
+L.TNP_F_RESIST     = "Resistance"
+L.TNP_F_LOCK       = "Lockout"
+L.TNP_STEP         = "step %d of %d"
+L.TNP_FREE         = "free"
+L.TNP_NONE_HERE    = "Nobody here. Click the count again to see everyone."
+L.TNP_WAIT_RAID    = "Reading the raid group..."
+L.TNP_EMPTY        = "Level 60 guildmates who share their raid info show here. In a raid group you see its members."
+L.TNP_LOCKED       = "You don't share your raid info, so you don't see what others still need. Share yours in Settings > What I share."
+
+------------------------------------------------------------------------
+-- Profession cooldowns (Features\Cooldowns.lua, UI\ProfessionsTab.lua)
+------------------------------------------------------------------------
+L.CD_YOURS         = "Your cooldowns"
+L.CD_READY         = "ready"
+L.CD_READY_YOU     = "Ready"
+L.CD_WAIT          = "ready in %s"
+L.CD_WAIT_YOU      = "Ready in %s"
+L.CD_UNKNOWN       = "not known yet"
+L.CD_UNKNOWN_TIP   = "Known once they open that profession with this version of Guild Hub."
+L.CD_DH            = "%d d %d h"
+L.CD_H             = "%d h"
+L.CD_HM            = "%d h %d min"
+L.CD_M             = "%d min"
+L.CD_MORE          = "%s (+%d)" -- a cooldown and how many more this crafter has
+L.CD_CRAFTER       = "%s %s · %s" -- profession, skill, zone or offline
+L.CD_NOTE_TITLE    = "Crafters"
+L.CD_NOTE          = "Your %s is ready again"
+L.CD_NOTE_OPEN     = "Open"
+L.OPT_CD_NOTE      = "Tell me when my own cooldown is ready"
+L.OPT_CD_NOTE_DESC = "One quiet note when a profession cooldown of this character is over (like Mooncloth). Off until you switch it on. Only for you, never for others. The game tells the times while your profession window is open."
+
+------------------------------------------------------------------------
+-- Material tooltip (Features\Materials.lua)
+------------------------------------------------------------------------
+L.MAT_LINE        = "Guild crafters use this for: %s"
+L.MAT_USE         = "%s (%s)" -- recipe, crafter
+L.MAT_YOU         = "you"
+L.MAT_MORE        = " and %d more"
+L.OPT_MATTIP      = "Show what guild crafters use a material for"
+L.OPT_MATTIP_DESC = "Adds one line to a material's tooltip: what your guild makes with it, and who (never in combat). It knows the recipe lists you have, so open the Crafters page once to get them all."
+
+------------------------------------------------------------------------
+-- Guild lacks (Features\Lacks.lua, UI\LacksPage.lua)
+------------------------------------------------------------------------
+L.MENU_LACKS       = "Guild lacks"
+L.LACK_SUB         = "recipes nobody knows yet"
+L.LACK_HEAD        = "%d recipes nobody in the guild knows"
+L.LACK_HEAD_ONE    = "%d recipe nobody in the guild knows"
+L.LACK_HEAD_ALL    = "All professions: %d recipes nobody in the guild knows"
+L.LACK_COL_FROM    = "WHERE FROM"
+L.LACK_UNKNOWN     = "unknown"
+L.LACK_TIP_FROM    = "Where it comes from"
+L.LACK_TIP_NOBODY  = "Nobody in the guild knows it yet"
+L.LACK_FOOT        = "Compared with the recipe lists of %d guild crafters"
+L.LACK_FOOT_ONE    = "Compared with the recipe list of %d guild crafter"
+L.LACK_FOOT_WAIT   = "%d more on the way"
+L.LACK_FOOT_CLOSED = "%d not known (profession window not opened yet)"
+L.LACK_NONE        = "Nothing: the guild knows every recipe."
+L.LACK_NOT_YET     = "Not known yet"
+L.LACK_NOT_YET_ONE = "%s: nobody online has the full recipe list yet. The game gives it to a guild crafter who opens that profession window with this version of Guild Hub."
+L.LACK_NOT_YET_ALL = "Nobody online has a full recipe list yet. The game gives it to a guild crafter who opens their profession window with this version of Guild Hub."
+L.LACK_LOCKED      = "You don't share your professions"
+L.LACK_LOCKED_TEXT = "So you don't see what the guild can make, or what it lacks. They don't see yours either."
+
+------------------------------------------------------------------------
+-- Search everything (Features\Search.lua, UI\SearchBox.lua)
+------------------------------------------------------------------------
+L.SEARCH_ALL       = "Search everything"
+L.SEARCH_WHO       = "%s, %s" -- level, zone
+L.SEARCH_PLAN      = "Plan: %s"
+L.SEARCH_CAN       = "%d can make it"
+L.SEARCH_READY     = ", %d ready"
+L.SEARCH_NOBODY    = "nobody yet"
+L.SEARCH_HEAD_MORE = "%s (%d of %d)"
+L.SEARCH_NONE      = "Nothing found for \"%s\""
+L.SEARCH_WHERE     = "Search looks in what Guild Hub already knows: people, crafters, recipes the guild lacks, offers and the raid."
+
+------------------------------------------------------------------------
+-- Alts and main names (Features\Links.lua, the "Your characters" box in UI\StatusTab.lua)
+------------------------------------------------------------------------
+L.OPT_FEAT_ALTS      = "Alts and main names"
+L.OPT_FEAT_ALTS_DESC = "Shows which characters belong to the same player, for players who both share it."
+L.OPT_SHAREALTS      = "Share which characters are mine"
+L.OPT_SHAREALTS_DESC = "Guildmates see your main's name next to your alts. Only characters in this guild that you logged in on with Guild Hub. Untick it and the links go away."
+L.OPT_ALT_CHAT       = "Main's name in guild chat"
+L.OPT_ALT_CHAT_DESC  = "Shows the main's name behind an alt's name in your own chat window. Nothing is written to guild chat."
+L.ALTS_TITLE         = "Your characters"
+L.ALTS_TICK          = "Show the guild these are all me"
+L.ALTS_TICK_TIP      = "Guildmates who share theirs too see your main next to your alts, and you see theirs. A character shows up here after you log in on it once."
+L.ALTS_IS_MAIN       = "main"
+L.ALTS_MAKE_MAIN     = "Make main"
+L.ALTS_MORE          = "+%d more"
+L.ALTS_ROW           = "main: %s"
+L.ALTS_MAIN          = "Main: %s"
+L.ALTS_OTHERS        = "Other characters: %s"
+L.ALTS_CHAT          = "%s |cffb5a8a5(%s)|r"
+
+------------------------------------------------------------------------
+-- Favourites (Features\Favourites.lua)
+------------------------------------------------------------------------
+L.FAV_ADD           = "Add to favourites"
+L.FAV_REMOVE        = "Remove from favourites"
+L.FAV_ONLY          = "Favourites only"
+L.FAV_ONLY_TIP      = "Shows only the people you gave a star. Right-click a name to add or remove one."
+L.FAV_TITLE         = "Favourites"
+L.FAV_ONLINE        = "%s is online"
+L.FAV_FULL          = "You have %d favourites. Remove one first."
+L.EMPTY_FAV_NONE    = "No favourites yet. Right-click a name and pick \"Add to favourites\"."
+L.EMPTY_FAV         = "None of your favourites are online. Untick \"Favourites only\" to see everyone."
+L.OPT_FAV_NOTE      = "Tell me when a favourite logs in"
+L.OPT_FAV_NOTE_DESC = "One small note, only for you, at most once an hour for each person. Not in a fight or a dungeon."
+
+------------------------------------------------------------------------
+-- Recent groups and kudos (Features\Kudos.lua, UI\GroupsPage.lua)
+------------------------------------------------------------------------
+L.MENU_GROUPS      = "Recent groups"
+L.GROUPS_HEAD      = "The guildmates you did a dungeon with. Kept on your computer, last 20 groups."
+L.GROUPS_NONE      = "No groups yet. Do a dungeon with a guildmate and they show up here."
+L.GROUPS_COL_NAME  = "NAME"
+L.GROUPS_COL_CLASS = "CLASS"
+L.GROUPS_TODAY     = "Today %s"
+L.GROUPS_YESTERDAY = "Yesterday %s"
+L.KUDOS            = "Kudos"
+L.KUDOS_GIVEN      = "Kudos given"
+L.KUDOS_TIP        = "%s gets a small note."
+L.KUDOS_TIP_DAY    = "Once a day for each person."
+L.KUDOS_NOTE_FOR   = "%s gave you kudos for %s"
+L.KUDOS_NOTE       = "%s gave you kudos"
+L.KUDOS_WHY = {
+	given   = "You already gave them kudos today.",
+	trial   = "Trial accounts can't send this.",
+	left    = "They are not in your guild any more.",
+	offline = "They are offline.",
+	noaddon = "They don't use Guild Hub, so they wouldn't see it.",
+}

@@ -36,7 +36,7 @@ local function OpenRecruiting()
 	if GH.miniFrame and GH.miniFrame:IsShown() then GH.miniFrame:Hide() end
 	local f = GH:CreateMainFrame()
 	f:Show()
-	GH:ShowTab((f.tabs and f.tabs.members) and "members" or "status")
+	GH:ShowTab(GH:TabAllowed("members") and "members" or "status")
 end
 
 local function MembersOn()

@@ -17,26 +17,36 @@ local BACKDROP = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
 ------------------------------------------------------------------------
 W.ART = {
 	-- templates (checked with W.HasTemplate before use)
-	frame = "ButtonFrameTemplate",           -- the full window
-	inset = "InsetFrameTemplate",            -- list, own-status panel, settings
-	tab = "PanelTopTabButtonTemplate",       -- tabs at the top, under the title bar
 	button = "UIPanelButtonTemplate",        -- red buttons
 	search = "SearchBoxTemplate",
 	input = "InputBoxTemplate",
 	check = "UICheckButtonTemplate",
-	popup = "TooltipBackdropTemplate",       -- mini window, alert note
 	dropdown = "WowStyle1DropdownTemplate",  -- Sort, Dungeon
 	scrollBox = "WowScrollBoxList",
 	scrollBar = "MinimalScrollBar",
 	-- atlases (checked with W.HasAtlas) and texture files
 	divider = "Options_HorizontalDivider",   -- group header line
-	rowHighlight = "Interface\\QuestFrame\\UI-QuestTitleHighlight",
 	toastIcon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
-	card = "TooltipBackdropTemplate",         -- the card that asks (UI\Card.lua; via W.Popup)
 	-- guildmates' map dots (UI\MapPins.lua): Blizzard's group-member dot (used by Forever's
 	-- UnitPositionFrameTemplates), tinted in the class colour; fallback a white square masked round
 	dot = { atlas = "WhiteCircle-RaidBlips", file = "Interface\\Buttons\\WHITE8X8",
 		mask = "Interface\\CharacterFrame\\TempPortraitAlphaMask" },
+	-- the window: the game's rock, darkened to black, and its metal frame (corners + edges by atlas name)
+	rock = "Interface\\FrameGeneral\\UI-Background-Rock",
+	metal = { tl = "UI-Frame-DiamondMetal-CornerTopLeft", tr = "UI-Frame-DiamondMetal-CornerTopRight",
+		bl = "UI-Frame-DiamondMetal-CornerBottomLeft", br = "UI-Frame-DiamondMetal-CornerBottomRight",
+		t = "_UI-Frame-DiamondMetal-EdgeTop", b = "_UI-Frame-DiamondMetal-EdgeBottom",
+		l = "!UI-Frame-DiamondMetal-EdgeLeft", r = "!UI-Frame-DiamondMetal-EdgeRight" },
+	-- raid pictures for the banner on Today, by GH.RAIDS key: file, part of it, all tinted red
+	raid = {
+		ony = { file = "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-Onyxia", coords = { 0.017, 0.664, 0.07, 0.57 } },
+		hyjal = { file = "Interface\\Glues\\LoadingScreens\\LoadScreenHyjal", coords = { 0.22, 0.94, 0.4, 0.75 } },
+		bd = { file = "Interface\\Glues\\LoadingScreens\\LoadScreenHyjal", coords = { 0.02, 0.6, 0.45, 0.76 } },
+	},
+	-- the icons of the statuses (names in Interface\\Icons)
+	preset = { lfg = "INV_Misc_GroupNeedMore", help = "Spell_Holy_LayOnHands", farm = "Trade_Mining", lvl = "INV_Boots_05",
+		busy = "Spell_Nature_Sleep", chat = "UI_Chat", rez = "Spell_Holy_Resurrection", pvp = "Ability_DualWield" },
+	roundClass = "Interface\\TargetingFrame\\UI-Classes-Circles",
 	-- 0.6.0 "Find me" pulse: Blizzard's own minimap ping ring (used by its GroupMembersDataProvider),
 	-- referenced by path (tos d); fallback = the dot art itself, growing and fading
 	ping = { file = "Interface\\minimap\\UI-Minimap-Ping-Expand" },
@@ -62,15 +72,47 @@ W.COLOR = {
 	disabled = GameColor("DISABLED_FONT_COLOR", 0.5, 0.5, 0.5),
 }
 
--- our own plain look (fallback)
-W.GOLD = { 0.95, 0.78, 0.35 }
-W.BORDER = { 0.45, 0.36, 0.18 }
-W.BORDER_ON = { 0.95, 0.78, 0.35 }
+-- The default skin: black with red. Warnings are orange and yellow, so they never look like the red of the skin.
+W.SKIN = {
+	rock = { 0.4, 0.31, 0.31 },             -- tint of the window's background
+	rail = { 0, 0, 0, 0.62 },               -- behind the side menu
+	card = { 0.055, 0.035, 0.035, 0.86 },   -- boxes on a page
+	popup = { 0.05, 0.03, 0.03, 0.96 },     -- small windows, notes
+	field = { 0.015, 0.01, 0.01, 0.95 },    -- text boxes and menus
+	chip = { 0.115, 0.085, 0.09, 1 },       -- a choice that is off
+	chipOn = { 0.29, 0.06, 0.05, 1 },       -- ... and on
+	line = { 0.25, 0.165, 0.16, 1 },        -- borders
+	rule = { 0.16, 0.11, 0.11, 1 },         -- lines between rows
+	accent = { 0.83, 0.145, 0.11, 1 },      -- the red
+	glow = { 0.75, 0.08, 0.05 },            -- the lit menu button
+	metal = 0.72,                           -- brightness of the metal frame
+}
+W.COLOR.head = { 0.7, 0.64, 0.62 }          -- column titles, quiet text
+W.COLOR.quiet = { 0.62, 0.57, 0.56 }
+W.COLOR.orange = { 1, 0.57, 0.19 }
+W.COLOR.amber = { 1, 0.75, 0.29 }
+W.COLOR.yellow = { 1, 0.89, 0.48 }
+W.COLOR.good = { 0.35, 0.78, 0.46 }
+W.COLOR.blue = { 0.56, 0.71, 1 }
+
+W.GOLD = { 1, 0.82, 0 }
+W.BORDER = W.SKIN.line
+W.BORDER_ON = W.SKIN.accent
 
 function W.HasAtlas(name)
 	if type(name) ~= "string" or not (C_Texture and C_Texture.GetAtlasInfo) then return false end
 	local ok, info = pcall(C_Texture.GetAtlasInfo, name)
 	return ok and info ~= nil
+end
+
+local fileKnown = {}
+local function HasFile(path)
+	if fileKnown[path] == nil then
+		local ok, id = false, nil
+		if GetFileIDFromPath then ok, id = pcall(GetFileIDFromPath, path) end
+		fileKnown[path] = ok and type(id) == "number" and id > 0 or false
+	end
+	return fileKnown[path]
 end
 
 local templateKnown = {}
@@ -107,7 +149,7 @@ W.Child = Child
 ------------------------------------------------------------------------
 function W.Skin(f, alpha, r, g, b)
 	f:SetBackdrop(BACKDROP)
-	f:SetBackdropColor(r or 0.07, g or 0.06, b or 0.04, alpha or 0.96)
+	f:SetBackdropColor(r or 0.05, g or 0.03, b or 0.03, alpha or 0.96)
 	f:SetBackdropBorderColor(W.BORDER[1], W.BORDER[2], W.BORDER[3], 1)
 end
 
@@ -115,36 +157,253 @@ function W.Text(parent, font, text, justify)
 	local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
 	fs:SetJustifyH(justify or "LEFT")
 	fs:SetWordWrap(false)
+	if font == "GameFontDisable" or font == "GameFontDisableSmall" then -- the game's grey is too dark on this skin
+		fs:SetTextColor(W.COLOR.quiet[1], W.COLOR.quiet[2], W.COLOR.quiet[3])
+	end
 	if text then fs:SetText(text) end
 	return fs
 end
 
--- A window/panel background: the template's own art, else our dark box.
-function W.Popup(name, parent, alpha)
-	local f = W.FromTemplate("Frame", name, parent, "popup")
-	if f then return f end
-	f = CreateFrame("Frame", name, parent, "BackdropTemplate")
-	W.Skin(f, alpha or 0.94)
+-- A flat box: fill colour and a 1 px line around it. Plain textures, so any frame can have one.
+-- Returns { fill, edges }; box:SetLine(color) / box:SetFill(color) recolour it. pad = how far it reaches out.
+function W.Box(f, fill, line, padL, padR)
+	local box = { edges = {} }
+	local function tex(sub)
+		local t = f:CreateTexture(nil, "BACKGROUND", nil, sub)
+		return t
+	end
+	padL, padR = padL or 0, padR or 0
+	box.fill = tex(-6)
+	box.fill:SetPoint("TOPLEFT", -padL, 0)
+	box.fill:SetPoint("BOTTOMRIGHT", padR, 0)
+	for i, e in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+		local t = tex(-5)
+		t:SetPoint(e[1], box.fill, e[1])
+		t:SetPoint(e[2], box.fill, e[2])
+		if i <= 2 then t:SetHeight(1) else t:SetWidth(1) end
+		box.edges[i] = t
+	end
+	function box:SetFill(c) self.fill:SetColorTexture(c[1], c[2], c[3], c[4] or 1) end
+	function box:SetLine(c)
+		for _, t in ipairs(self.edges) do t:SetColorTexture(c[1], c[2], c[3], c[4] or 1) end
+	end
+	box:SetFill(fill or W.SKIN.card)
+	box:SetLine(line or W.SKIN.line)
+	return box
+end
+
+-- A box on a page (list, panel, card). On its parent's own level, so texts of the parent stay above the box.
+function W.Inset(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	if f.SetFrameLevel and parent.GetFrameLevel then f:SetFrameLevel(parent:GetFrameLevel() or 1) end
+	f.box = W.Box(f)
 	return f
 end
 
--- Sunken box behind a list or panel (InsetFrameTemplate), else a faint plain box.
-function W.Inset(parent)
-	local f = W.FromTemplate("Frame", nil, parent, "inset")
-	if f then return f end
-	f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-	W.Skin(f, 0.5, 0.1, 0.08, 0.05)
+-- A small window of its own (note, menu, popup).
+function W.Popup(name, parent, alpha)
+	local f = CreateFrame("Frame", name, parent)
+	local c = W.SKIN.popup
+	f.box = W.Box(f, { c[1], c[2], c[3], alpha and math.max(alpha, 0.9) or c[4] }, { 0.45, 0.14, 0.12, 1 })
 	return f
+end
+
+-- Left to right from colour a to b (r, g, b, alpha), on a texture.
+function W.Fade(tex, a, b)
+	if CreateColor and tex.SetGradient then
+		tex:SetColorTexture(1, 1, 1, 1)
+		if pcall(tex.SetGradient, tex, "HORIZONTAL", CreateColor(a[1], a[2], a[3], a[4]), CreateColor(b[1], b[2], b[3], b[4])) then return end
+	end
+	tex:SetColorTexture(a[1], a[2], a[3], (a[4] + b[4]) / 2)
+end
+
+-- The metal frame around a window, a little outside of it.
+local METAL, METAL_OUT = 42, 13
+function W.MetalFrame(f)
+	local art = W.ART.metal
+	for _, a in pairs(art) do if not W.HasAtlas(a) then return nil end end
+	local b = CreateFrame("Frame", nil, f)
+	b:SetPoint("TOPLEFT", -METAL_OUT, METAL_OUT)
+	b:SetPoint("BOTTOMRIGHT", METAL_OUT, -METAL_OUT)
+	local function part(key, p1, rel, p2, x, y)
+		local t = b[key] or b:CreateTexture(nil, "BORDER")
+		if not b[key] then
+			b[key] = t
+			t:SetAtlas(art[key])
+			t:SetSize(METAL, METAL)
+			t:SetVertexColor(W.SKIN.metal, W.SKIN.metal, W.SKIN.metal)
+		end
+		t:SetPoint(p1, rel or b, p2 or p1, x or 0, y or 0)
+	end
+	part("tl", "TOPLEFT"); part("tr", "TOPRIGHT"); part("bl", "BOTTOMLEFT"); part("br", "BOTTOMRIGHT")
+	part("t", "TOPLEFT", b.tl, "TOPRIGHT"); part("t", "TOPRIGHT", b.tr, "TOPLEFT")
+	part("b", "BOTTOMLEFT", b.bl, "BOTTOMRIGHT"); part("b", "BOTTOMRIGHT", b.br, "BOTTOMLEFT")
+	part("l", "TOPLEFT", b.tl, "BOTTOMLEFT"); part("l", "BOTTOMLEFT", b.bl, "TOPLEFT")
+	part("r", "TOPRIGHT", b.tr, "BOTTOMRIGHT"); part("r", "BOTTOMRIGHT", b.br, "TOPRIGHT")
+	return b
+end
+
+-- The big window: black rock, the dark strip for the side menu, the metal frame, and a line of its own for
+-- the page's title (f.title, f.titleSub). railW = width of the strip.
+function W.Window(name, railW)
+	local f = CreateFrame("Frame", name, UIParent)
+	local solid = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+	solid:SetAllPoints()
+	solid:SetColorTexture(0.043, 0.031, 0.031, 1)
+	local rock = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+	rock:SetAllPoints()
+	rock:SetTexture(W.ART.rock, "REPEAT", "REPEAT")
+	if rock.SetHorizTile then rock:SetHorizTile(true); rock:SetVertTile(true) end
+	if rock.SetDesaturated then rock:SetDesaturated(true) end
+	rock:SetVertexColor(W.SKIN.rock[1], W.SKIN.rock[2], W.SKIN.rock[3])
+	f.rock = rock
+	local rail = f:CreateTexture(nil, "BACKGROUND", nil, -4)
+	rail:SetPoint("TOPLEFT")
+	rail:SetPoint("BOTTOMLEFT")
+	rail:SetWidth(railW)
+	rail:SetColorTexture(W.SKIN.rail[1], W.SKIN.rail[2], W.SKIN.rail[3], W.SKIN.rail[4])
+	local edge = f:CreateTexture(nil, "BACKGROUND", nil, -3)
+	edge:SetPoint("TOPLEFT", railW, 0)
+	edge:SetPoint("BOTTOMLEFT", railW, 0)
+	edge:SetWidth(1)
+	edge:SetColorTexture(0.2, 0.09, 0.09, 1)
+	f.metal = W.MetalFrame(f)
+	if not f.metal then f.box = W.Box(f, { 0, 0, 0, 0 }, W.SKIN.accent) end
+	f.logo = W.Text(f, "GameFontNormalHuge", nil)
+	f.logo:SetPoint("TOPLEFT", 14, -13)
+	f.title = W.Text(f, "GameFontNormalHuge", nil)
+	f.title:SetPoint("LEFT", f, "TOPLEFT", railW + 14, -25)
+	f.title:SetTextColor(1, 1, 1)
+	f.titleSub = W.Text(f, "GameFontHighlightSmall", nil)
+	f.titleSub:SetPoint("LEFT", f.title, "RIGHT", 12, -1)
+	f.titleSub:SetTextColor(W.COLOR.quiet[1], W.COLOR.quiet[2], W.COLOR.quiet[3])
+	return f
+end
+
+-- A title over a box or a group of boxes (gold).
+function W.Caption(parent, text)
+	return W.Text(parent, "GameFontNormal", text)
+end
+
+-- The raid's picture in red on the right side of a box, fading into it. banner:SetRaid(key) picks it.
+function W.RaidPicture(box, width)
+	local t = box:CreateTexture(nil, "BORDER")
+	t:SetPoint("TOPRIGHT", -1, -1)
+	t:SetPoint("BOTTOMRIGHT", -1, 1)
+	t:SetWidth(width)
+	local fade = box:CreateTexture(nil, "ARTWORK")
+	fade:SetPoint("TOPLEFT", t, "TOPLEFT")
+	fade:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT")
+	fade:SetWidth(width * 0.6)
+	local c = W.SKIN.card
+	W.Fade(fade, { c[1], c[2], c[3], 1 }, { c[1], c[2], c[3], 0 })
+	function t:SetRaid(key)
+		local a = W.ART.raid[key or ""]
+		local ok = a and HasFile(a.file) and true or false
+		self:SetShown(ok)
+		fade:SetShown(ok)
+		if not ok then return end
+		self:SetTexture(a.file)
+		self:SetTexCoord(a.coords[1], a.coords[2], a.coords[3], a.coords[4])
+		if self.SetDesaturated then self:SetDesaturated(true) end
+		self:SetVertexColor(1, 0.17, 0.11)
+	end
+	return t
+end
+
+-- A game icon with a thin dark edge. icon = a file name in Interface\Icons.
+function W.Icon(parent, size, icon)
+	local t = parent:CreateTexture(nil, "ARTWORK")
+	t:SetSize(size, size)
+	t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	local e = parent:CreateTexture(nil, "BORDER")
+	e:SetPoint("TOPLEFT", t, "TOPLEFT", -1, 1)
+	e:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 1, -1)
+	e:SetColorTexture(0.23, 0.17, 0.17, 1)
+	t.edge = e
+	function t:SetIcon(name) self:SetTexture(W.IconPath(name)) end
+	if icon then t:SetIcon(icon) end
+	return t
+end
+
+-- One line of a short list on a box: text left, a quiet text or a gold clickable word right, a thin rule under it.
+-- line:Set(left, right, color, onRight, why): onRight makes the right text a button of its own (why = greyed, tooltip).
+function W.Line(parent, width, height)
+	local r = CreateFrame("Button", nil, parent)
+	r:SetSize(width, height or 27)
+	W.RowHighlight(r)
+	local rule = r:CreateTexture(nil, "BORDER")
+	rule:SetPoint("BOTTOMLEFT")
+	rule:SetPoint("BOTTOMRIGHT")
+	rule:SetHeight(1)
+	rule:SetColorTexture(W.SKIN.rule[1], W.SKIN.rule[2], W.SKIN.rule[3], 1)
+	r.act = CreateFrame("Button", nil, r)
+	r.act:SetPoint("TOPRIGHT")
+	r.act:SetPoint("BOTTOMRIGHT")
+	r.right = W.Text(r.act, "GameFontHighlightSmall", nil, "RIGHT")
+	r.right:SetPoint("RIGHT", -2, 0)
+	W.RowHighlight(r.act)
+	r.left = W.Text(r, "GameFontHighlightSmall")
+	r.left:SetPoint("LEFT", 2, 0)
+	r.left:SetPoint("RIGHT", r.act, "LEFT", -6, 0)
+	r.act:SetScript("OnClick", function(b) if b.run and not b.why then b.run() end end)
+	r.act:SetScript("OnEnter", function(b)
+		if not b.why then return end
+		GameTooltip:SetOwner(b, "ANCHOR_TOP")
+		GameTooltip:AddLine(b.why, 1, 0.5, 0.3, true)
+		GameTooltip:Show()
+	end)
+	r.act:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	function r:Set(left, right, color, run, why)
+		self.left:SetText(left or "")
+		self.right:SetText(right or "")
+		self.act.run, self.act.why = run, why
+		self.act:EnableMouse(run ~= nil)
+		local c = why and W.COLOR.gray or color or (run and W.COLOR.normal) or W.COLOR.head
+		self.right:SetTextColor(c[1], c[2], c[3])
+		local w = self.right:GetStringWidth()
+		self.act:SetWidth((type(w) == "number" and w or 60) + 8)
+	end
+	return r
+end
+
+-- A choice of a few (filters, the statuses): dark, red with a red line while on. icon is optional.
+function W.Chip(parent, text, width, height, icon)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(width or 80, height or 24)
+	b.box = W.Box(b, W.SKIN.chip, W.SKIN.chip)
+	local fs = W.Text(b, "GameFontHighlightSmall", text, icon and "LEFT" or "CENTER")
+	if icon then
+		b.icon = W.Icon(b, (height or 24) - 8, icon)
+		b.icon:SetPoint("LEFT", 5, 0)
+		fs:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
+	else
+		fs:SetPoint("LEFT", 5, 0)
+	end
+	fs:SetPoint("RIGHT", -5, 0)
+	b.label = fs
+	W.RowHighlight(b)
+	function b:SetLabel(t) self.label:SetText(t or "") end
+	function b:SetActive(on)
+		self.active = on and true or false
+		self.box:SetFill(on and W.SKIN.chipOn or W.SKIN.chip)
+		self.box:SetLine(on and W.SKIN.accent or W.SKIN.chip)
+		local c = on and 1 or 0.8
+		self.label:SetTextColor(c, on and 1 or 0.75, on and 1 or 0.74)
+	end
+	function b:SetGreyed(on) self:SetAlpha(on and 0.45 or 1) end
+	b:SetActive(false)
+	return b
 end
 
 ------------------------------------------------------------------------
 -- Buttons
 ------------------------------------------------------------------------
--- Plain button with a thin gold border (fallback look). b:SetActive(true) makes the border bright.
+-- Plain button with a thin border (fallback look). b:SetActive(true) makes it red.
 function W.PlainButton(parent, text, width, height, font)
 	local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
 	b:SetSize(width or 60, height or 20)
-	W.Skin(b, 0.9, 0.12, 0.1, 0.07)
+	W.Skin(b, 0.95, 0.115, 0.085, 0.09)
 	local fs = b:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
 	fs:SetPoint("CENTER")
 	fs:SetWidth((width or 60) - 6) -- long text is cut off inside the button, never spills out
@@ -154,14 +413,14 @@ function W.PlainButton(parent, text, width, height, font)
 	b:SetFontString(fs)
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
-	hl:SetColorTexture(1, 0.85, 0.4, 0.12)
+	hl:SetColorTexture(1, 0.3, 0.25, 0.14)
 	b.plain = true
 	function b:SetLabel(t) self.label:SetText(t) end
 	function b:SetActive(on)
 		local c = on and W.BORDER_ON or W.BORDER
 		self:SetBackdropBorderColor(c[1], c[2], c[3], 1)
-		if on then self:SetBackdropColor(0.3, 0.24, 0.1, 0.95) else self:SetBackdropColor(0.12, 0.1, 0.07, 0.9) end
-		self.label:SetTextColor(on and 1 or 0.9, on and 0.85 or 0.88, on and 0.5 or 0.8)
+		if on then self:SetBackdropColor(0.29, 0.06, 0.05, 0.95) else self:SetBackdropColor(0.115, 0.085, 0.09, 0.95) end
+		self.label:SetTextColor(on and 1 or 0.9, on and 1 or 0.85, on and 1 or 0.84)
 	end
 	function b:SetGreyed(on) -- disabled look (the button itself is disabled by the caller)
 		if on then self.label:SetTextColor(0.45, 0.45, 0.45) else self:SetActive(false) end
@@ -227,28 +486,6 @@ W.TITLE_ART = {
 }
 W.TITLE_HIGHLIGHT = "RedButton-Highlight"
 W.ART.titleButtons = W.TITLE_ART
--- Settings gear in the title bar: a plain icon (not a third red button). Tried in this order:
--- gear atlases (only if the game has them), then the classic options-button file (only if the
--- game knows the file), then a plain text button.
-W.ART.gear = {
-	atlases = { "QuestLog-icon-setting", "GM-icon-settings" },
-	file = "Interface\\Buttons\\UI-OptionsButton",
-	text = "?",
-}
-
--- Which gear art this client can show: "atlas", name / "file", path / "text", sign.
-function W.GearArt()
-	local g = W.ART.gear
-	for _, a in ipairs(g.atlases) do
-		if W.HasAtlas(a) then return "atlas", a end
-	end
-	if GetFileIDFromPath then
-		local ok, id = pcall(GetFileIDFromPath, g.file)
-		if ok and type(id) == "number" and id > 0 then return "file", g.file end
-	end
-	return "text", g.text
-end
-
 -- Getting started card ticks (UI\Guide.lua through Card.lua): Blizzard's checkmark atlas, else
 -- the ready-check files; "off" = the waiting mark, greyed. Last fallback: a text mark.
 W.ART.guide = {
@@ -259,16 +496,6 @@ W.ART.guide = {
 	-- at run time; not confirmed in a source, /ghub test ui reports it)
 	info = { file = "Interface\\FriendsFrame\\InformationIcon", text = "i" },
 }
-
-local fileKnown = {}
-local function HasFile(path)
-	if fileKnown[path] == nil then
-		local ok, id = false, nil
-		if GetFileIDFromPath then ok, id = pcall(GetFileIDFromPath, path) end
-		fileKnown[path] = ok and type(id) == "number" and id > 0 or false
-	end
-	return fileKnown[path]
-end
 
 -- 0.6.0: the Find me pulse ring: "file", path, or "dot" (use the dot art instead).
 function W.PingArt()
@@ -533,75 +760,102 @@ function W.ArtReport()
 	return (W.PartArt("progress")), (W.PartArt("tick")), cls, (W.PartArt("star"))
 end
 
--- The side list of a tab (Members: Recruiting; more pages come later). items = { { key, label } }.
--- Returns the inset; inset.buttons[key]; inset:Select(key) lights one.
-function W.SideList(parent, items, onPick)
-	local inset = W.Inset(parent)
-	inset.buttons = {}
-	local y = -8
-	for _, it in ipairs(items) do
-		local b = CreateFrame("Button", nil, inset)
-		b:SetHeight(22)
-		b:SetPoint("TOPLEFT", 6, y)
-		b:SetPoint("TOPRIGHT", -6, y)
-		local hl = W.RowHighlight(b)
-		hl:SetAlpha(0.7)
-		local sel = b:CreateTexture(nil, "BACKGROUND")
-		sel:SetAllPoints()
-		sel:SetTexture(W.ART.rowHighlight)
-		sel:SetBlendMode("ADD")
-		sel:Hide()
-		b.sel = sel
-		local fs = W.Text(b, "GameFontNormal", it.label)
-		fs:SetPoint("LEFT", 8, 0)
-		fs:SetPoint("RIGHT", -4, 0)
-		b.label = fs
-		b:SetScript("OnClick", function() inset:Select(it.key); if onPick then onPick(it.key) end end)
-		inset.buttons[it.key] = b
-		y = y - 24
-	end
-	function inset:Select(key)
-		for k, b in pairs(self.buttons) do
-			b.sel:SetShown(k == key)
-			local c = k == key and W.COLOR.highlight or W.COLOR.normal
-			b.label:SetTextColor(c[1], c[2], c[3])
-		end
-		self.selected = key
-	end
-	return inset
-end
-
-local function GearButton(parent, size)
-	local kind, art = W.GearArt()
-	if kind == "text" then
-		local s = size and math.min(size, 22) or 22
-		local b = W.PlainButton(parent, art, s, s, "GameFontNormal")
-		b.fallback, b.art = true, "text " .. art
-		return b
-	end
+------------------------------------------------------------------------
+-- The window's skin parts: menu buttons, column titles, the title. UI\Menu.lua and the pages say where
+-- things are; only this file (with W.ART and W.SKIN) says what they are drawn with.
+------------------------------------------------------------------------
+-- A button of the side menu: a place (icon and gold text) or, with sub, a page under it (white text).
+-- b:SetActive(on) lights it: a place in red, a page with a red mark before its name.
+function W.MenuButton(parent, text, width, sub, icon)
 	local b = CreateFrame("Button", nil, parent)
-	b:SetSize(size or 24, size or 24)
-	local icon = b:CreateTexture(nil, "ARTWORK")
+	b.h = sub and 22 or 32
+	b:SetSize(width, b.h)
+	local fs = W.Text(b, sub and "GameFontHighlightSmall" or "GameFontNormal", text)
+	b.label = fs
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
-	for _, t in ipairs({ icon, hl }) do
-		if kind == "atlas" then t:SetAtlas(art) else t:SetTexture(art) end
-		t:SetPoint("TOPLEFT", 4, -4)
-		t:SetPoint("BOTTOMRIGHT", -4, 4)
+	hl:SetAllPoints()
+	W.Fade(hl, { 1, 0.35, 0.3, 0.14 }, { 1, 0.35, 0.3, 0 })
+	if sub then
+		b.on = b:CreateTexture(nil, "ARTWORK")
+		b.on:SetSize(3, 13)
+		b.on:SetPoint("LEFT", 33, 0)
+		local c = W.SKIN.accent
+		b.on:SetColorTexture(c[1], c[2], c[3], 1)
+		fs:SetPoint("LEFT", 42, 0)
+	else
+		b.icon = W.Icon(b, 20, icon)
+		b.icon:SetPoint("LEFT", 12, 0)
+		b.on = b:CreateTexture(nil, "BACKGROUND")
+		b.on:SetAllPoints()
+		local g = W.SKIN.glow
+		W.Fade(b.on, { g[1], g[2], g[3], 0.78 }, { g[1], g[2], g[3], 0.12 })
+		fs:SetPoint("LEFT", 42, 0)
 	end
-	hl:SetBlendMode("ADD")
-	hl:SetAlpha(0.5)
-	b:SetScript("OnMouseDown", function() icon:SetPoint("TOPLEFT", 5, -5); icon:SetPoint("BOTTOMRIGHT", -3, 3) end)
-	b:SetScript("OnMouseUp", function() icon:SetPoint("TOPLEFT", 4, -4); icon:SetPoint("BOTTOMRIGHT", -4, 4) end)
-	b.icon, b.art = icon, kind .. " " .. art
+	fs:SetPoint("RIGHT", -4, 0)
+	b.on:Hide()
+	function b:SetActive(on)
+		self.active = on and true or false
+		self.on:SetShown(self.active)
+		local c = self.active and W.COLOR.highlight or (sub and { 0.81, 0.77, 0.75 }) or W.COLOR.normal
+		self.label:SetTextColor(c[1], c[2], c[3])
+	end
 	return b
 end
 
--- kind: "close" (UIPanelCloseButton), "condense" (mini mode), "expand" (back to full),
--- "settings" (gear icon, see W.ART.gear; b.art = the art used).
+-- A column title (a button; click = sort, where the caller wants that) over a thin line.
+function W.ColumnTab(parent, text, width)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(width, 22)
+	local line = b:CreateTexture(nil, "BACKGROUND")
+	line:SetPoint("BOTTOMLEFT", 0, 1)
+	line:SetPoint("BOTTOMRIGHT", 0, 1)
+	line:SetHeight(1)
+	line:SetColorTexture(W.SKIN.line[1], W.SKIN.line[2], W.SKIN.line[3], 1)
+	b.line = line
+	local fs = W.Text(b, "GameFontHighlightSmall", text)
+	fs:SetPoint("LEFT", 7, 0)
+	fs:SetPoint("RIGHT", -5, 0)
+	fs:SetTextColor(W.COLOR.head[1], W.COLOR.head[2], W.COLOR.head[3])
+	b.label = fs
+	return b
+end
+
+-- Round class picture (the class circles file), else the square class icon.
+function W.SetRoundClassIcon(tex, class)
+	local c = type(CLASS_ICON_TCOORDS) == "table" and CLASS_ICON_TCOORDS[class]
+	if c and HasFile(W.ART.roundClass) then
+		tex:SetTexture(W.ART.roundClass)
+		tex:SetTexCoord(c[1], c[2], c[3], c[4])
+		return "round"
+	end
+	return W.SetClassIcon(tex, class)
+end
+
+-- The page's title, and a quiet line next to it.
+function W.SetWindowTitle(f, title, sub)
+	f.title:SetText(title or "")
+	f.titleSub:SetText(sub or "")
+end
+
+-- The big window's own small buttons: a grey sign that turns white. kind = "close" or "mini".
+function W.SignButton(parent, kind)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(22, 22)
+	local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	fs:SetPoint("CENTER", 0, kind == "close" and 1 or 2)
+	fs:SetText(kind == "close" and "x" or "_")
+	b.label = fs
+	local function color(c) fs:SetTextColor(c, c * 0.95, c * 0.94) end
+	color(0.65)
+	b:SetScript("OnEnter", function() color(1) end)
+	b:SetScript("OnLeave", function() color(0.65) end)
+	return b
+end
+
+-- kind: "close" (UIPanelCloseButton), "condense" (mini mode), "expand" (back to full).
 -- size: optional square size; atlas buttons default to 32 (like the close button).
 -- Returns the button; b.fallback = true when the plain button was used.
 function W.TitleButton(parent, kind, size)
-	if kind == "settings" then return GearButton(parent, size) end
 	if kind == "close" then
 		local b = CreateFrame("Button", nil, parent, "UIPanelCloseButton")
 		if size then b:SetSize(size, size) end
@@ -644,6 +898,11 @@ function W.EditBox(parent, width, height, maxLetters, hint, kind)
 	local e = W.FromTemplate("EditBox", nil, parent, kind == "search" and "search" or "input")
 	if e then
 		e:SetSize(width, 20)
+		for _, k in ipairs({ "Left", "Middle", "Right" }) do
+			local t = Child(e, k)
+			if t then t:SetAlpha(0) end -- the template's grey art; our dark box instead
+		end
+		e.box = W.Box(e, W.SKIN.field, W.SKIN.line, 5, 0)
 		e:SetAutoFocus(false)
 		if maxLetters then e:SetMaxLetters(maxLetters) end
 		local instr = kind == "search" and Child(e, "Instructions")
@@ -686,6 +945,9 @@ function W.Dropdown(parent, width)
 		return nil
 	end
 	dd:SetWidth(width)
+	local bg = Child(dd, "Background")
+	if bg then bg:SetAlpha(0) end
+	dd.box = W.Box(dd, W.SKIN.field, W.SKIN.line)
 	function dd:SetLabel(t) -- our own text ("Sort: Activity"), not the picked entry's
 		if self.OverrideText then self:OverrideText(t) else self:SetText(t) end
 	end
@@ -730,9 +992,18 @@ end
 function W.RowHighlight(r)
 	local hl = r:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
-	hl:SetTexture(W.ART.rowHighlight)
-	hl:SetBlendMode("ADD")
+	hl:SetColorTexture(1, 0.3, 0.25, 0.14)
 	return hl
+end
+
+-- The picked row.
+function W.RowPicked(r)
+	local t = r:CreateTexture(nil, "BORDER")
+	t:SetAllPoints()
+	local g = W.SKIN.glow
+	W.Fade(t, { g[1], g[2], g[3], 0.55 }, { g[1], g[2], g[3], 0.12 })
+	t:Hide()
+	return t
 end
 
 -- The colour a chat type has in the player's chat (Blizzard's ChatTypeInfo, filled by the chat
@@ -866,6 +1137,9 @@ function GH:ShowToast(sender, text, e)
 	end
 	t.sender = sender
 	t.kind = e and e.kind
+	local star = t.kind == "fav" or t.kind == "kudos" -- a star and no Mute (Features\Favourites.lua, Kudos.lua)
+	t.icon:SetTexture(star and GH.FAV_ICON or W.ART.toastIcon)
+	if star then t.icon:SetTexCoord(5 / 32, 23 / 32, 4 / 32, 22 / 32) else t.icon:SetTexCoord(0, 1, 0, 1) end
 	-- 1.0.1: the title follows the kind ("Need a rez"); a plain FontString, no secure button anywhere
 	t.title:SetText((e and type(e.title) == "string" and e.title) or L.TOAST_TITLE)
 	t.text:SetText(text) -- already cleaned (no colour, link or texture codes)
@@ -890,7 +1164,7 @@ function GH:ShowToast(sender, text, e)
 	elseif action then t.whisper:SetPoint("LEFT", t.action, "RIGHT", 6, 0)
 	else t.whisper:SetPoint("BOTTOMLEFT", 10, 8) end
 	t.whisper:SetShown(person)
-	t.mute:SetShown(person)
+	t.mute:SetShown(person and not star)
 	t.left = TOAST_SECONDS
 	t:Show()
 end

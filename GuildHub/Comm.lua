@@ -83,7 +83,7 @@ end
 -- mtype: message type; data: table; target: name for WHISPER (nil = GUILD); prio: "NORMAL"/"BULK"
 function GH:SendMsg(mtype, data, target, prio)
 	if self.cannotSend or self.notInGuild or not IsInGuild() then return end
-	if not self:TypeOn(mtype) then
+	if not self:TypeOn(mtype, data) then
 		self:Debug("not sent: %s (that part is switched off)", mtype)
 		return
 	end
@@ -185,13 +185,16 @@ function GH:FlushQueue()
 			if CLASS_RANK[item.class] == rank then
 				local bk = item.bucket .. ":" .. item.class
 				local gate = MsgType(item.mtype).gate
-				if not self:TypeOn(item.mtype) or (item.target and self.goneTargets[item.target])
+				if not self:TypeOn(item.mtype, item.data) or (item.target and self.goneTargets[item.target])
 					or (gate and not gate(self, item.data, item.target)) then
 					table.remove(q, i) -- switched off meanwhile / the player went offline / no longer allowed
 				elseif lockdown then
 					table.remove(q, i)
-					self:HoldForLockdown(item.key, item.mtype, nil, item.target, item.prio)
-					if self.held[item.key] then self.held[item.key].text = item.text end
+					local h = self.held[item.key]
+					if not h or h.text then -- a held one without text was sent after this one: keep the newer
+						self:HoldForLockdown(item.key, item.mtype, item.data, item.target, item.prio)
+						if self.held[item.key] then self.held[item.key].text = item.text end
+					end
 				elseif blocked[bk] or not self:BudgetAllows(item.class, item.pieces, item.bucket) then
 					blocked[bk] = true
 					i = i + 1
@@ -259,6 +262,7 @@ function GH:OnSendFailed(info)
 	end
 	self:Debug("|cffff6060%s was NOT sent: %s|r", info.mtype, why)
 	if self.OnProfSendFailed then self:OnProfSendFailed(info) end -- recipe lists back off
+	if info.mtype == "KUDO" and self.KudosFailed then self:KudosFailed(info.target) end -- the button comes back
 	if self.OnBlobSendFailed then self:OnBlobSendFailed(info) end -- BLOB requests / answers (Blob.lua)
 end
 
@@ -266,7 +270,16 @@ function GH:SendHeld(key)
 	local h = self.held[key]
 	if not h then return end
 	self.held[key] = nil
-	self:SendMsg(h[1], h[2], h[3], h[4])
+	self:SendHeldEntry(key, h)
+end
+
+-- One held message goes on its way. Those from the budget queue are already serialized (h.text): they go
+-- back there, with their data for the type's gate / onSend.
+function GH:SendHeldEntry(key, h)
+	if not h.text then return self:SendMsg(h[1], h[2], h[3], h[4]) end
+	local mt = MsgType(h[1])
+	self:Enqueue({ key = key, mtype = h[1], text = h.text, target = h[3], prio = h[4], class = mt.class,
+		bucket = self:BudgetBucket(h[3]), pieces = Pieces(h.text), t = GetTime(), data = h[2] }, mt.latest)
 end
 
 -- Lockdown ended (event or 5-second check): send what was kept.
@@ -276,18 +289,12 @@ function GH:FlushHeld()
 		self:Cancel("comm", "lockdown")
 		self.lockdownJob = nil
 	end
+	-- the keys first: sending can hold a message again, and the list must not change while it is walked
+	local keys = {}
 	for key, h in pairs(self.held) do
-		if h.lockdown then
-			self.held[key] = nil
-			if h[2] ~= nil then
-				self:SendMsg(h[1], h[2], h[3], h[4])
-			elseif h.text then -- came from the budget queue already serialized
-				local mt = MsgType(h[1])
-				self:Enqueue({ key = key, mtype = h[1], text = h.text, target = h[3], prio = h[4], class = mt.class,
-					bucket = self:BudgetBucket(h[3]), pieces = Pieces(h.text), t = GetTime() }, mt.latest)
-			end
-		end
+		if h.lockdown then keys[#keys + 1] = key end
 	end
+	for _, key in ipairs(keys) do self:SendHeld(key) end
 end
 
 ------------------------------------------------------------------------
@@ -452,6 +459,8 @@ function GH:ReadSelfInfo(sender, data)
 		u.gr = (data.gr == 1 or data.gr == 2) and data.gr or false
 		-- gear sharing off: their saved copy is removed at once, so it doesn't show again once they log out
 		if u.gr == 1 and self.DropGearCopy then self:DropGearCopy(sender) end
+		-- they share (again): an earlier "not shared" answer no longer counts (a click may ask them again)
+		if u.gr == 2 and self.gearNo then self.gearNo[sender] = nil end
 	end
 	local rec = self:CleanRecord({
 		ts = data.ts, class = data.class, level = data.level, version = data.v, lastSeen = U.Now(),
@@ -475,6 +484,8 @@ function GH:SendHeartbeat()
 	-- refresh for players who missed a change (e.g. they were in a dungeon); only if there is something
 	if self:HasStatusToShare() then self:SendStatus() end
 	if self.LaterHeartbeat then self:LaterHeartbeat() end -- 1.1.3: only while our plan is open (Features\Later.lua)
+	if self.OffersHeartbeat then self:OffersHeartbeat() end -- only while our offer is open (Features\Offers.lua)
+	if self.QuestsHeartbeat and self:FeatureOn("quests") then self:QuestsHeartbeat() end -- 1.1.4 (Features\Quests.lua)
 end
 
 GH.handlers.HB = function(self, sender, data, _, isSelf)
@@ -489,13 +500,36 @@ function GH:SetOfficerRank(rankIndex)
 	local me = self:MyName()
 	local gdb = self:GetGuildDB()
 	if not gdb or not self:IsGuildMaster(me) then return end
-	gdb.cfg = { officerMaxRank = rankIndex, ts = U.Now(), by = me }
-	self:SendMsg("CFG", gdb.cfg)
+	gdb.cfg = { officerMaxRank = rankIndex, ts = math.max(U.Now(), (gdb.cfg.ts or 0) + 1), by = me, direct = true }
+	self:SendMsg("CFG", self:CfgPayload())
 	local names = self:GetRankNames()
 	self:Msg(L.OPT_OFFICER_SET, names[rankIndex] or tostring(rankIndex))
 end
 
--- Accept guild settings only if they were set by whoever is Guild Master in OUR guild list.
+-- The fields that travel (`direct` below is our own note, never sent).
+function GH:CfgPayload()
+	local cfg = self:GetGuildDB().cfg
+	return { officerMaxRank = cfg.officerMaxRank, ts = cfg.ts, by = cfg.by }
+end
+
+-- Someone logged in (HELLO, Sync.lua) or we did: if WE are the Guild Master and set the ranks, send them
+-- again when it may be news. A synced copy from someone else is not trusted (MergeCfg), so the Guild Master
+-- is the one who spreads it. known = the ts of the copy they got from us (HELLO's ct, 0 = none; nil = an
+-- older Guild Hub: then since decides). CFG is paced: at most every 10 s.
+function GH:ResendOwnCfg(since, known)
+	local gdb = self:GetGuildDB()
+	local cfg = gdb and gdb.cfg
+	if not cfg or cfg.by ~= self:MyName() or (cfg.ts or 0) <= 0 or not self:IsGuildMaster(cfg.by) then return end
+	if known then
+		if known == cfg.ts then return end
+	elseif cfg.ts <= (since or 0) then
+		return
+	end
+	self:SendMsg("CFG", self:CfgPayload())
+end
+
+-- Accept guild settings only from the Guild Master directly: the sender (which the game vouches for) must be
+-- the one who set them and Guild Master in OUR guild list. A copy passed on by someone else could be forged.
 function GH:MergeCfg(cfg, sender)
 	local gdb = self:GetGuildDB()
 	if not gdb or type(cfg) ~= "table" then return end
@@ -503,13 +537,18 @@ function GH:MergeCfg(cfg, sender)
 	local ts = U.ValidTime(cfg.ts)
 	local rank = U.ValidNumber(cfg.officerMaxRank, 0, 9)
 	if not by or not ts or not rank then return end
-	if sender and sender ~= by then return end
+	if sender ~= by then
+		self:Debug("ignored guild settings passed on by %s", tostring(sender))
+		return
+	end
 	if not self:IsGuildMaster(by) then
 		self:Debug("ignored guild settings from %s (not the Guild Master)", by)
 		return
 	end
-	if ts > (gdb.cfg.ts or 0) then
-		gdb.cfg = { officerMaxRank = rank, ts = ts, by = by }
+	-- direct = came from the Guild Master themselves; a copy from before 1.1.4 may have been passed on by
+	-- anyone, so the first direct one replaces it whatever its time says
+	if ts > (gdb.cfg.ts or 0) or not gdb.cfg.direct then
+		gdb.cfg = { officerMaxRank = rank, ts = ts, by = by, direct = true }
 		self:Debug("guild settings updated: officer ranks 0-%d", rank)
 	end
 end

@@ -10,11 +10,11 @@ local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
 local ROW_H = 20
-local LIST_W = 778
-local PAGE_H = 460
+local LIST_W = GH.LIST_W
+local PAGE_H = GH.PAGE_H
 local PANEL_W = 220
 local DUNGEON_LINES = 4
-local COL = { name = { 28, 150 }, lvl = { 182, 30 }, status = { 220, 500 }, dot = { 748, 10 } }
+local COL = { icon = { 5, 18 }, name = { 28, 130 }, lvl = { 162, 30 }, status = { 196, 380 }, dot = { 586, 10 } }
 GH.MAP_COLUMNS, GH.MAP_LIST_W = COL, LIST_W
 
 ------------------------------------------------------------------------
@@ -150,18 +150,21 @@ local function FillRow(r, d)
 		r.header:SetText(L.MAP_ZONE_HEAD:format(d.header, d.count))
 		r.header:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
 		local atlas = d.inst and W.DungeonIconArt(d.inst)
-		if atlas then r.icon:SetAtlas(atlas) end
+		if atlas then r.icon:SetAtlas(atlas); r.icon:SetTexCoord(0, 1, 0, 1) end
+		if r.icon.SetDesaturated then r.icon:SetDesaturated(false) end
 		r.icon:SetShown(atlas and true or false)
 		r.bg:SetColorTexture(0, 0, 0, 0)
 		return
 	end
-	r.icon:Hide()
+	W.SetRoundClassIcon(r.icon, d.class)
+	if r.icon.SetDesaturated then r.icon:SetDesaturated(d.noAddon and true or false) end
+	r.icon:Show()
 	r.bg:SetColorTexture(1, 1, 1, 0.03)
 	if d.noAddon then
 		r.name:SetText(U.ShortName(d.name))
 		r.name:SetTextColor(0.5, 0.5, 0.5)
 	else
-		r.name:SetText(U.ClassColored(d.name, d.class))
+		r.name:SetText(GH:ListName(d.name, d.class))
 		r.name:SetTextColor(1, 1, 1)
 	end
 	r.lvl:SetText(tostring(d.level or "?"))
@@ -212,8 +215,8 @@ end
 
 local function BuildPanel(tab, page)
 	local panel = W.Inset(page)
-	panel:SetPoint("TOPLEFT", LIST_W + 26, 0)
-	panel:SetPoint("BOTTOMRIGHT", -2, 24)
+	panel:SetPoint("TOPLEFT", GH.SIDE_PANEL_X, -GH.TOOLBAR_H)
+	panel:SetPoint("BOTTOMRIGHT", -2, 28)
 	tab.panel = panel
 	local title = W.Text(panel, "GameFontNormalLarge", L.MAP_POS_TITLE)
 	title:SetPoint("TOPLEFT", 12, -12)
@@ -260,8 +263,8 @@ function GH:BuildMapTab(page)
 	local tab = { page = page }
 	self.mapTab = tab
 	-- toolbar strip (same place as the Status page's)
-	local search = W.EditBox(page, 330, 22, 40, L.MAP_SEARCH_HINT, "search")
-	search:SetPoint("TOPLEFT", page, "TOPLEFT", search.ghTemplate and 12 or 6, -3)
+	local search = W.EditBox(page, 230, 22, 40, L.MAP_SEARCH_HINT, "search")
+	search:SetPoint("TOPLEFT", page, "TOPLEFT", search.ghTemplate and 12 or 6, -6)
 	search:HookScript("OnEnterPressed", function(s) s:ClearFocus() end)
 	search:HookScript("OnEscapePressed", function(s) s:SetText(""); s:ClearFocus(); GH:DrawMapTab(true) end)
 	search:HookScript("OnTextChanged", function() GH:DrawMapTab(true) end)
@@ -279,7 +282,7 @@ function GH:BuildMapTab(page)
 
 	local inset = W.Inset(page)
 	inset:SetPoint("TOPLEFT", 2, -GH.TOOLBAR_H)
-	inset:SetPoint("BOTTOMLEFT", 2, 24)
+	inset:SetPoint("BOTTOMLEFT", 2, 28)
 	inset:SetWidth(LIST_W + 20)
 	tab.listInset = inset
 	local area = CreateFrame("Frame", nil, inset)
@@ -287,7 +290,7 @@ function GH:BuildMapTab(page)
 	area:SetPoint("BOTTOMLEFT", 6, 4)
 	area:SetWidth(LIST_W + 12)
 	tab.listArea = area
-	tab.listHeight = PAGE_H - GH.TOOLBAR_H - 24 - 10
+	tab.listHeight = PAGE_H - GH.TOOLBAR_H - 28 - 10
 	local box, bar = W.ScrollList(area, ROW_H, function(r, d)
 		if not r.ghRow then SetupRow(r) end
 		FillRow(r, d)
@@ -445,5 +448,5 @@ function GH:RefreshMapTab()
 end
 
 -- Tab registry (UI\MainFrame.lua): the third tab, only while the map feature is on.
-GH:RegisterTab({ key = "map", order = 30, label = "TAB_MAP", sub = "WIN_SUB_MAP", tip = "TAB_TIP_MAP", feature = "map",
+GH:RegisterTab({ key = "map", order = 30, sub = "WIN_SUB_MAP", feature = "map",
 	show = function(gh, page) gh:ShowMapTab(page) end })

@@ -12,7 +12,7 @@ After you install Guild Hub, a short "Getting started" walkthrough opens once on
 | 2. Share your professions (needed) | A Turn on button, then one row per profession |
 | 3. Map position and group size (needed) | A Turn on button for each |
 | 4. The status board (optional) | What the board does, and an Open board button |
-| 5. Recruiting (optional) | What the Recruiting tab does, and an Open tab button |
+| 5. Recruiting (optional) | What the Recruiting page does, and an Open tab button |
 
 Each mark comes from your real settings, so it ticks itself off as you go. "Turn on" changes only that one setting. The walkthrough itself sends nothing.
 
@@ -26,27 +26,54 @@ The Recruiting page only shows when the Guild Recruiter is on. On Trial and Vete
 
 - Shares basic info (addon version, level, class) with guildmates who also have Guild Hub.
 - Syncs saved data with them when you log in.
-- A status board: a window that shows what every online guildmate is doing.
+- One window with a menu on the left: Today, People, Help and crafting, Raid, Guild and Officers (see [The window](#the-window)).
+- A Today page: tonight's raid, who wants to play now, new offers, your status and your last notes.
+- A status board (People > Online now): what every online guildmate is doing.
 - My status: pick a status, add a short note, and your guild sees it. It shows when others want the same dungeon as you.
 - Calm pop-up notes when a guildmate near your level looks for a group, or someone asks for help, with an "I can help" button.
-- A Professions tab: who has which profession, and who can make an item.
-- A "crafted by" line in item tooltips.
+- A Crafters page: who has which profession, who can make an item, and whose profession cooldown is ready.
+- A Guild lacks page: the recipes nobody in the guild knows yet.
+- An Offers page: post what you can help with, such as a portal, a carry run or a craft session (see [Offers](#offers)).
+- Search everything: one box that finds people, crafters, recipes, offers and the raid.
+- Favourites: a star for the guildmates you play with most (see [Favourites](#favourites)).
+- Recent groups with Kudos: say thanks to the guildmates you did a dungeon with (see [Recent groups and Kudos](#recent-groups-and-kudos)).
+- Main names: guildmates can see which characters are yours, if you want that (see [Alts and main names](#alts-and-main-names)).
+- A "crafted by" line in item tooltips, and a line on materials that says what your guild makes with them.
 - Guild map dots: guildmates who share their position show on the world map and the minimap, with a hover card, dungeon labels and a "Find me" button.
-- A Map tab: online guildmates grouped by zone, with your own position choice and a Find me button.
+- A Map page: online guildmates grouped by zone, with your own position choice and a Find me button.
 - A right-click menu on names: whisper, invite, ask to join, waypoint, show on map and more.
 - Slash shortcuts, key bindings and a quick menu on the minimap button.
 - A short Getting started walkthrough.
-- A Guild Recruiter (beta): a Recruiting tab with what the guild needs, the guild makeup, the guild's ad to post or copy, and lists for officers.
-- A Boards tab with a Raid board: who is ready for a raid, lockouts, resistances, the raid makeup and tonight's raid.
+- A Guild Recruiter (beta): a Recruiting page with what the guild needs, the guild makeup, the guild's ad to post or copy, and lists for officers.
+- Raid pages: tonight's raid, who is ready, lockouts, resistances, the raid makeup and the raid plan (see [Raid](#raid)).
 - A "Need a rez" status, with calm notes for healers.
 - A gear viewer: see what a guildmate wears, with marks for missing enchants (see [Gear](#gear)).
-- Raid plan tools on the Boards tab: a raid plan with jobs and groups, a sign-up paste, and an addon check (see [Raid tools](#raid-tools)).
+- Raid tools: a raid plan with jobs and groups, a sign-up paste, and an addon check (see [Raid tools](#raid-tools)).
 - A small note when someone writes your name in guild chat.
 - Plan later: post a dungeon or raid for a time later today, and guildmates click "I'm in" (see [Plan later](#plan-later)).
+- Quest buddies: see which of your quests a guildmate has too, and which dungeon quests your group has (see [Quest buddies](#quest-buddies)).
+
+## The window
+
+Type `/ghub` or click the Guild Hub minimap button to open it. The menu on the left has these places. Click one to open it and see its pages.
+
+| Place | Pages |
+|---|---|
+| Today | Tonight's raid, who wants to play now, new offers, your status and your last notes |
+| People | Online now, Map, Recent groups |
+| Help and crafting | Offers, Crafters, Guild lacks |
+| Raid | Tonight, Who is ready, Plan, Makeup |
+| Guild | Recruiting and New members (officers find these under Officers) |
+| Officers | Recruiting, New members, Guild ad, Officer lists, Suggestions, Addon check. Only officers see this |
+| Settings | At the bottom of the menu |
+
+A page is hidden while its feature is switched off.
+
+**Search everything.** The box at the top right finds people who are online, crafters and recipes, recipes the guild lacks, offers and the raid. Type two letters or more, then click a line (or press Enter for the first one) and that page opens on it. It looks only in what Guild Hub already knows. What you type is not sent or saved.
 
 ## Status board
 
-Type `/ghub` or click the Guild Hub minimap button to open it. It lists every online guildmate with rank, level, zone, what they are doing. How long they have had that status shows in grey at the right end of the STATUS column (for example "12 min"). Hover a row to see when it clears, such as "for 45 min · clears in 15 min". Each row has Whisper and Invite buttons (on a Need-help row, Whisper becomes "I can help", see [My status](#my-status)). Click the Sort menu to sort by activity, level, zone, rank or name. Tick "LFG only" to list only guildmates looking for a group. Search by name, zone, status or rank; press Esc in the search box to clear it. Guildmates without Guild Hub show greyed out. An empty list says why: still loading, no match for the search, "LFG only" is on, or nobody online has Guild Hub. The window uses Blizzard's own look. The tabs (Status, Professions, Map, Recruiting, Boards) sit in a row on top; hover one for a one-line tip. Under the title, "N online · N with Guild Hub" shows on every tab except Settings. Each page has its own strip above its list: on the Status page it holds Search, Sort and "LFG only". The list shows 16 rows. Settings is the gear button in the title bar. Right-click a name for the [name menu](#name-menu).
+The status board is People > Online now. It lists every online guildmate with rank, level, zone, what they are doing. How long they have had that status shows in grey at the right end of the STATUS column (for example "12 min"). Hover a row to see when it clears, such as "for 45 min · clears in 15 min". Each row has Whisper and Invite buttons (on a Need-help row, Whisper becomes "I can help", see [My status](#my-status)). Click the Sort menu to sort by activity, level, zone, rank or name. Tick "LFG only" to list only guildmates looking for a group. Search by name, zone, status or rank; press Esc in the search box to clear it. Guildmates without Guild Hub show greyed out. An empty list says why: still loading, no match for the search, "LFG only" is on, or nobody online has Guild Hub. Right-click a name for the [name menu](#name-menu). Tick "Favourites only" to list only your [favourites](#favourites).
 
 **Group column.** GROUP shows who is in a group. Green "Yours" means they are in your group (works for everyone, also without Guild Hub). "3/5" is a party of 3, "R 18" a raid of 18, "-" is no group. Empty means they have an older Guild Hub. Invite is greyed out for players already in your group. Only the number is shared, never names. To share nothing about your group, turn off "Share my group size" in the settings.
 
@@ -62,13 +89,15 @@ Type `/ghub` or click the Guild Hub minimap button to open it. It lists every on
 - while paused (see below)
 - after 3 in 10 minutes (the setting "Quiet: at most 3 pop-up notes per 10 minutes", on by default)
 
-A note that can't pop up becomes a small count on its tab, and on the minimap button while the window is closed. Opening the tab clears the count. The chat line of an LFG or help note still shows. Notes wait for each other instead of stacking.
+A note that can't pop up becomes a small count on its place in the menu, and on the minimap button while the window is closed. Opening the page clears the count. The chat line of an LFG or help note still shows. Notes wait for each other instead of stacking.
 
 To pause notes for 1 hour, click "Pause alerts 1 h" on My status, use the button in Settings, or type `/ghub pause` (type it again to resume). While paused, My status shows how long is left and a Resume button.
 
 **Recent notes.** The last 20 pop-up notes can be read again for 24 hours. This includes notes held back as a count while you were in combat, in a dungeon or busy. Open the list from "Recent notes" in the minimap right-click menu, or from the "... Recent notes" line in My status. Each note keeps its button (Whisper, I can help, Say welcome, Open list). It is checked again when you click it. "Clear" empties the list. The list is kept on this computer only. Nothing is sent.
 
 Use "Mute" on a note to stop a player's notes (this also hides their status text). Unmute them, or switch the notes off, in the settings.
+
+**Same-zone note.** "Note when a guildmate near my level is in my zone" (Settings > Status board, off by default) gives one quiet note when a guildmate within 5 levels has been in your zone for 2 minutes, at most once per zone in 30 minutes. Never in cities, dungeons, raids or battlegrounds, or for people in your group. It works for guildmates without Guild Hub too and sends nothing.
 
 **Mini mode.** Click the "-" button next to the close button to switch to a small window you can move. It only lists guildmates with Guild Hub and what they are doing. Click a name to whisper, or right-click it for the [name menu](#name-menu). Click "+" to go back to the full window. `/ghub` and the minimap button always open the full window (if the mini window is showing, it closes). Esc does not close the mini window: use its x.
 
@@ -80,7 +109,7 @@ If the game blocks the Invite button, Guild Hub puts `/invite Name` in your chat
 
 ## My status
 
-The "My status" panel sits on the right of the Status page. At the top it shows your status and when it clears.
+The "My status" panel sits on the right of the Online now page. At the top it shows your status and when it clears.
 
 | Part | What it does |
 |---|---|
@@ -119,9 +148,50 @@ Want to run a dungeon or raid in a few hours? Click "Plan later..." on My status
 - The plan clears itself 30 minutes after its start.
 - "Plans (N)" on My status lists everyone's plans.
 
+## Quest buddies
+
+Guild Hub users can see which quests they have in common. "Share my quests" (Settings > What I share) is on by default.
+
+**Also on.** Hover a guildmate's row on the board or their map dot. The card shows "Also on:" with the quests you both have: up to three names, then how many more.
+
+**Dungeon quests.** While you are in a group with a guildmate who uses Guild Hub, My status shows a line such as "Dungeon quests: BRD 2 · Strat 1". Hover it to see which quest who has. To give someone a quest, open your quest log and press Share yourself. The line shows:
+
+- only the dungeon you are in, while you are in one
+- else the dungeons you signed up for: your LFG status, your Plan later plan, or a plan you said "I'm in" to
+- else every dungeon your group has quests for
+
+If nobody has a quest for the dungeon you are in or signed up for, it says so, for example "BRD: none in your group".
+
+**Done quests.** A quest leaves both lists once all its objectives are done. A quest without objectives stays until you hand it in.
+
+**What is sent.** Only quest numbers and which dungeon a quest is for. Never your progress, zone or position, and never from inside a dungeon. Quest lists are not saved. When you switch off "Share my quests" or the whole Quest buddies part, guildmates' Guild Hub drops your list right away (if you are in a dungeon, once you leave it).
+
+## Favourites
+
+Right-click a guildmate and pick "Add to favourites". The same place takes them off again.
+
+- They get a star next to their name on the lists.
+- Their row on Online now lights up for a minute when they log in.
+- "Favourites only" on Online now shows just them.
+- "Tell me when a favourite logs in" (Settings > Status board, off by default) gives one quiet note, at most once an hour for each person, never in a fight or a dungeon.
+
+Your favourites stay on your computer. Nobody is told, and the game's own friend list is not touched.
+
+## Recent groups and Kudos
+
+People > Recent groups lists the guildmates you did a dungeon with, per dungeon and with the time. Someone is on it after 5 minutes together in the dungeon. It keeps your last 20 groups, on your computer only.
+
+Click "Kudos" next to a name to say thanks. They get one small note, such as "Mira Ashford gave you kudos for Stratholme". You can do that once a day for each person. It works for guildmates who are online with Guild Hub. Nothing goes to guild chat, and there are no scores or rankings.
+
+## Alts and main names
+
+Tick "Show the guild these are all me" (on My status, or in Settings > What I share) and pick your main. It is off by default. Guildmates who share theirs too see "main: Name" in the list, on the hover card, in the name menu and behind your name in their own guild chat window. They can switch the chat part off with "Main's name in guild chat".
+
+Only characters in the same guild count. A link shows once each of the characters has said it while the other player was online. Untick it and the links go away.
+
 ## Name menu
 
-Right-click a name to open a menu. It works on the Status list, the mini window, the Map tab, the crafters on the Professions tab, the LFG match list and the small alert note. It never opens in combat. Entries that can't be used right now are greyed out, and hovering one says why.
+Right-click a name to open a menu. It works on the Online now list, the mini window, the Map page, the crafters on the Crafters page, Recent groups, the LFG match list and the small alert note. It never opens in combat. Entries that can't be used right now are greyed out, and hovering one says why.
 
 | Entry | What it does |
 |---|---|
@@ -132,17 +202,30 @@ Right-click a name to open a menu. It works on the Status list, the mini window,
 | Waypoint | Puts the game's map pin and arrow where they were when their position last came in. It doesn't follow them. Needs that they share, and you share too |
 | Show on map | Opens the world map on their spot (or their zone) |
 | Join me | Fills a whisper with your own zone and spot. You press Enter to send it |
+| Add to favourites / Remove from favourites | Gives or takes a star (see [Favourites](#favourites)) |
 | Mute alerts / Unmute | Stops or restores alerts from that player |
 | View gear | Opens their gear (see [Gear](#gear)) |
 | More | Copy name, and Show professions |
 
 Officers also get an Officer part on guild members, with Start trial, End trial (see [Guild Recruiter](#guild-recruiter)), Promote, Demote and Remove from guild (red, last). Promote, Demote and Remove only type the game's own command (for example `/gpromote Name`) into your chat box: you press Enter. They are greyed, with the reason on hover, when your rank can't do it, or when the server lacks the command. Each entry runs only from your click: Guild Hub never sends anything by itself for these.
 
+## Offers
+
+Help and crafting > Offers shows what guildmates can help with right now. Post one yourself: pick a kind (portal, summon, carry run, mentor, levelling buddy, craft session or open to play), write a short text and pick an end time, up to 8 hours away. You can have one offer per character. It ends by itself.
+
+- Guildmates click Request or Sign up. You get a note and see who asked. Others only see how many signed up.
+- Offers of people who are offline are hidden.
+- Guild Hub never invites, summons or trades for you. There are no prices, and nothing goes to guild chat.
+
 ## Professions
 
-Click the Professions tab to see which guildmates have which profession and how high their skill is. Use the recipe search at the top of the page to ask "who can make X?". Right-click a crafter for the [name menu](#name-menu). The Request button writes a polite whisper into your chat box. You press Enter yourself: Guild Hub never sends it for you. A quiet feed shows rare recipes that guildmates learned.
+Open Help and crafting > Crafters to see which guildmates have which profession and how high their skill is. Use the recipe search at the top of the page to ask "who can make X?". Right-click a crafter for the [name menu](#name-menu). The Request button writes a polite whisper into your chat box. You press Enter yourself: Guild Hub never sends it for you. A quiet feed shows rare recipes that guildmates learned.
 
 Open each of your profession windows once, so Guild Hub can read your recipes.
+
+**Cooldowns.** The Crafters page shows when your own profession cooldowns, such as Mooncloth, are ready again, and who in the guild can make one now. Search for "Arcanite" and the crafters who are ready come first. The times are shared together with your professions, and are known once a crafter opens that profession window. "Tell me when my own cooldown is ready" (Settings > Professions, off by default) gives one quiet note, only for you.
+
+**Guild lacks.** Help and crafting > Guild lacks lists the recipes nobody in your guild knows yet, per profession, and where they come from if the game says so. It needs one guild crafter of that profession who opened the profession window with Guild Hub 1.1.4 or newer.
 
 **Shift-click.** Shift-click a recipe row or a crafter row to put its link (or "Name (Profession skill)") into your open chat box. Nothing is sent until you press Enter.
 
@@ -150,15 +233,17 @@ Open each of your profession windows once, so Guild Hub can read your recipes.
 
 **Tooltips.** Item tooltips get one extra line, "Guild Hub: crafted by ...", when a guildmate can make the item. It never shows in combat. You can turn it off in the settings. Recipe items can also get a "Could learn this: Bob, Dana" line: guildmates with that profession and enough skill who don't know the recipe yet. It uses data Guild Hub already has and asks nothing. Switch it off in Settings > Professions.
 
+**Materials.** Hover a material, such as Runecloth, and one line says what your guild makes with it and who: "Guild crafters use this for: ...". It is on by default (Settings > Professions), sends nothing and never shows in combat. Open the Crafters page once so it knows the guild's recipes.
+
 **Ask guild list.** A recipe row has an "Ask guild list" button. It asks the game's own guild recipe list who knows the recipe, also guildmates without Guild Hub. It is one question per click, at least 3 seconds apart. The names are only shown, never saved or sent. If the game doesn't answer, the button hides until you reload.
 
-**Privacy.** "Share my professions" in the settings is on by default. Turning it off tells the guild to forget your professions. Guild Hub only fetches recipe lists after you first use the Professions tab, the search or a tooltip, and sends them slowly to keep the chat channel free. Professions of players who leave the guild are deleted.
+**Privacy.** "Share my professions" in the settings is on by default. Turning it off tells the guild to forget your professions. Guild Hub only fetches recipe lists after you first use the Crafters page, the search or a tooltip, and sends them slowly to keep the chat channel free. Professions of players who leave the guild are deleted.
 
 ## Guild map
 
 Guildmates who share their position show as class-coloured dots on the world map and the minimap. Dots of guildmates who are AFK are dimmed. Players on your ignore list get no dot. Guildmates in your party or raid get no Guild Hub dot either, because the game already shows them; their dot comes back when they leave the group. The world map also shows how many guildmates are in each zone (from the guild list).
 
-**Map tab.** Click the Map tab (or type `/ghub map`) to see "Who is where". The list shows online guildmates grouped by zone, with your own zone on top. Dungeon and raid zones get an icon. Search by name or zone, or tick "Guild Hub users only" (the same setting as "Show members without Guild Hub" on the Status page). A small dot at the right end of a row means you can see that guildmate's exact position: they share, and you share too. Left-click a name to show them on the world map. Hover a name for the same card as the map dots. Right-click for the [name menu](#name-menu). The panel on the right has:
+**Map page.** Open People > Map (or type `/ghub map`) to see who is where. The list shows online guildmates grouped by zone, with your own zone on top. Dungeon and raid zones get an icon. Search by name or zone, or tick "Guild Hub users only" (the same setting as "Show members without Guild Hub" on the Online now page). A small dot at the right end of a row means you can see that guildmate's exact position: they share, and you share too. Left-click a name to show them on the world map. Hover a name for the same card as the map dots. Right-click for the [name menu](#name-menu). The panel on the right has:
 
 - your position choice: "Share my exact position" or "Zone only"
 - the Find me button and an "Open world map" button
@@ -166,13 +251,13 @@ Guildmates who share their position show as class-coloured dots on the world map
 - "Dungeons now": how many guildmates are in which dungeon (numbers only)
 - two map settings: "Dots on the minimap" and "Hide my dot while AFK"
 
-The tab only shows who is online now. It saves and sends nothing. It is hidden while the Guild map feature is off.
+The page only shows who is online now. It saves and sends nothing. It is hidden while the Guild map feature is off.
 
 **Hover card.** Hover a dot to see a card with the name, level, class, rank, zone, status, group size, professions and how long ago the position was sent. If other dots sit right next to it, an "Also here" line names them. Group size and professions show only if you share those yourself (see [Fair trade](#fair-trade)). It also shows where their hearthstone is set, if they share that and you share yours. That is off if you answered "No" to sharing your position, until you switch it on in Settings. No card in combat.
 
 **Dungeon labels.** On the world map, dungeon entrances show how many online guildmates are inside, for example "The Deadmines 2". Blackrock Mountain has one combined label, such as "Blackrock Mountain: BRD 2 · LBRS 5". Only numbers show, never names. The counts come from the guild list and from statuses, and nothing is sent for them.
 
-**Find me.** Lost your guildmates, or want them to spot you? Click the "Find me" button on the Status or Map tab, or type `/ghub findme`. Your dot pulses on the maps of guildmates who share their position, and they get one chat line. It works only while you share your exact position, and at most once every 30 seconds. On the receiving side, one guildmate's pulse shows at most once every 25 seconds. A guildmate in your group gets no pulse (they have no Guild Hub dot), only the chat line. Turn the chat line off with "Show Find me lines in chat" in Settings > Guild map. Muting someone stops their pulses and lines.
+**Find me.** Lost your guildmates, or want them to spot you? Click the "Find me" button on the Online now or Map page, or type `/ghub findme`. Your dot pulses on the maps of guildmates who share their position, and they get one chat line. It works only while you share your exact position, and at most once every 30 seconds. On the receiving side, one guildmate's pulse shows at most once every 25 seconds. A guildmate in your group gets no pulse (they have no Guild Hub dot), only the chat line. Turn the chat line off with "Show Find me lines in chat" in Settings > Guild map. Muting someone stops their pulses and lines.
 
 **Sharing your position.** The first time on each character, a small "Guild Hub" card asks: "Share my position", "Zone only" or "Not now". "Zone only" is a lasting no: guildmates see only your zone in the guild list, and the card stops asking. "Not now" asks again next login. Turning it off in Settings > What I share is also a real no. Your position is:
 
@@ -185,9 +270,9 @@ The Guild map section in Settings has these switches: the minimap dots, "Hide my
 
 ## Guild Recruiter
 
-This part is in beta. Open the Recruiting tab in the `/ghub` window. The list on the left has Overview and New members for everyone. Officers also see Ad builder, Officer lists and Suggestions & trials.
+This part is in beta. It has its own pages in the menu: Guild > Recruiting and New members for everyone. Officers find them under Officers, together with Guild ad, Officer lists and Suggestions.
 
-**Overview.** Everyone sees:
+**Recruiting.** Everyone sees:
 
 - **We need:** how many tanks, healers and damage the guild wants, and which classes are wanted or closed.
 - **Guild makeup:** per class, how many members are level 60 and level 50+ (from the guild list).
@@ -210,11 +295,11 @@ For about 20 seconds after login (or after leaving a dungeon) you see "checking 
 
 **Post button (optional).** "Make post button" makes a character macro, "GH Recruit", that runs `/ghub ad general` or `/ghub ad trade` (General by default). Drag it to your bar and press it to post. It has the same limits. It is hidden while posting is off.
 
-**Ad builder** (officers only). Pick the raid size, raid days, start time, time zone, loot, style and level from fixed lists. Guild Hub builds the one-line ad from them. If it is too long for one chat line, it leaves out the style, then the raid size, then the classes. "Use this" puts the ad in the Overview text box (your text there is replaced; Revert brings back the saved one). "Save for the guild" shares the fields. Nothing is posted by itself. Under the ad text on the Overview page, officers see a hint when the ad has no raid days, start time or loot.
+**Guild ad** (officers only). Pick the raid size, raid days, start time, time zone, loot, style and level from fixed lists. Guild Hub builds the one-line ad from them. If it is too long for one chat line, it leaves out the style, then the raid size, then the classes. "Use this" puts the ad in the Recruiting page's text box (your text there is replaced; Revert brings back the saved one). "Save for the guild" shares the fields. Nothing is posted by itself. Under the ad text on the Recruiting page, officers see a hint when the ad has no raid days, start time or loot.
 
 **Discord and forums.** Copy (or `/ghub recruit`) shows the ad and the Discord invite to copy. Below them it also shows a longer post for Discord or a forum: guild, needs, raid days and time, loot, style and the Discord invite. No member names are in it. "Guild Finder" opens the game's own Guild Finder.
 
-**Suggest to officers.** Right-click a player outside the guild and pick "Suggest to officers". You can also pick up to 4 players from your own group under "Suggest from your group" on the Overview page. Only the name and a class/role tag go to one online officer with Guild Hub. You can suggest 3 players a day, and the same player once a week. Not in combat or instances.
+**Suggest to officers.** Right-click a player outside the guild and pick "Suggest to officers". You can also pick up to 4 players from your own group under "Suggest from your group" on the Recruiting page. Only the name and a class/role tag go to one online officer with Guild Hub. You can suggest 3 players a day, and the same player once a week. Not in combat or instances.
 
 **Officer lists** (officers only). Prospects (status new, contacted, trial, no or joined) and Don't invite. Right-click a player outside the guild: the "Guild Hub" group in the menu has Invite to guild, Add to prospects and Don't invite. The lists hold only a name, a status, the date and which officer set it. Don't invite also holds a reason for each name. They are:
 
@@ -228,7 +313,7 @@ On Don't invite, the add row has a name, a "Keep" tick and a reason. Hover a nam
 
 **Invite to guild** (officers only). One click sends one invite. At most 10 per hour, once per player per 7 days, and never someone on Don't invite. If the game blocks it, `/ginvite Name` is put in your chat box; press Enter to send it.
 
-**Suggestions & trials** (officers only). Members' suggestions can be moved to Prospects or removed. To start a trial, right-click a member and pick Start trial (7, 14 or 30 days). The list shows when each trial ends; "+7 d" adds a week (at most 30 days from today). Once per login you get one chat line when a trial has ended or ends within a day. Trials are a reminder only: Guild Hub never promotes or removes anyone.
+**Suggestions** and trials (officers only). Members' suggestions can be moved to Prospects or removed. To start a trial, right-click a member and pick Start trial (7, 14 or 30 days). The list shows when each trial ends; "+7 d" adds a week (at most 30 days from today). Once per login you get one chat line when a trial has ended or ends within a day. Trials are a reminder only: Guild Hub never promotes or removes anyone.
 
 **Marking players who want a guild.** The setting "Mark chat lines from players looking for a guild" is off by default. When on, it puts a small [wants a guild] tag in front of channel lines (General, Trade...) that ask for a guild. It saves and sends nothing.
 
@@ -236,9 +321,9 @@ On Don't invite, the add row has a name, a "Keep" tick and a reason. Hover a nam
 
 **New members page (buddies).** Everyone can tick "I'll be a buddy for new members" (it lasts 90 days; click again to stop). A buddy sees the new guildmates they were asked to help, and when each was last online. Officers see everyone who joined in the last 14 days with when they were last online. Those not online for 4 days or more ("gone quiet") come first. Officers pick a buddy for each with one click. A pairing ends after 14 days. Only the two of them and officers see it. These are reminders only: no scores, and the "gone quiet" list is worked out on your computer and not sent.
 
-## Boards
+## Raid
 
-Click the Boards tab for the Raid board. A list on the left has Raid, Raid plan and (for officers) Addon check. On the Raid page, a "View" menu switches between five views. Click a column title to sort by it; click again to reverse.
+The Raid place in the menu has Tonight, Who is ready, Plan and Makeup. Officers find the Addon check under Officers. On Who is ready, a "View" menu switches between Ready, Lockouts and Resistances. Click a column title to sort by it; click again to reverse.
 
 | View | What it shows |
 |---|---|
@@ -250,21 +335,21 @@ Click the Boards tab for the Raid board. A list on the left has Raid, Raid plan 
 
 For offline guildmates you see their role, attunement and lockouts. The list can be searched, limited to level 60s, and can hide offline guildmates.
 
-**What is shared.** Only what Guild Hub users switch on. With "Raid info" off you don't see others' raid info either (see [Fair trade](#fair-trade)). Makeup and Tonight stay open: Makeup only uses the guild list. In Settings you pick your raid role (at most 2), and you can switch single fields off (attunement, lockouts, resistances, durability, reagents). The Features section can switch the whole Boards tab off.
+**What is shared.** Only what Guild Hub users switch on. With "Raid info" off you don't see others' raid info either (see [Fair trade](#fair-trade)). Makeup and Tonight stay open: Makeup only uses the guild list. In Settings you pick your raid role (at most 2), and you can switch single fields off (attunement, lockouts, resistances, durability, reagents). The Features section can switch all the raid pages off.
 
-**Tonight.** Shows the next guild event from the game calendar, with Sign up, Tentative and Decline buttons (one click, one answer). It also shows sign-up counts by role. These are read from the calendar when you open the view or press Refresh, at most every 10 seconds. While you are in a raid, a summon queue lists who isn't at the raid yet (warlocks first). You can tick "Need a summon", "I can click the portal" and "Late 15 min" on My status. These end by themselves after 6 hours, or when you leave the raid.
+**Tonight.** Shows the next guild event from the game calendar and one card per raider that says what is still missing, with Sign up, Tentative and Decline buttons (one click, one answer). It also shows sign-up counts by role. These are read from the calendar when you open the view or press Refresh, at most every 10 seconds. While you are in a raid, a summon queue lists who isn't at the raid yet (warlocks first). You can tick "Need a summon", "I can click the portal" and "Late 15 min" on My status. These end by themselves after 6 hours, or when you leave the raid.
 
 **Combat log.** Inside a raid, a reminder with a "Start logging" button shows, only if the game allows it. One click starts the log. It never starts by itself.
 
 ## Raid tools
 
-Officers write a raid plan and check addons on the Boards tab. Everyone can read a plan an officer sends.
+Officers write a raid plan and check addons. Everyone can read a plan an officer sends.
 
 **Raid plan.** Pick the raid (Onyxia's Lair, Hyjal Summit, Barrow Deeps or "Other raid"). Officers add bosses (up to 12) and up to 8 jobs for each boss. A job says who (everyone, tanks, healers, dps, a group 1-8, a class or a name) and what to do. "Journal" fills an empty boss list from the Adventure Guide. "Fill by role" and clicking a name, then a place, set up the 8 groups of 5. The groups are only a plan: nobody is moved. Your plan is kept on your PC.
 
 Press "Send to raid" to send the plan once to your raid. Only raid members with Guild Hub get it, and it is never sent to the whole guild. It works only in a raid group, outside combat and outside instances (send it before you zone in). Raid members see "Your assignments": their group and their jobs. Someone who joins or reloads later gets the plan by itself for 4 hours after it was sent.
 
-**Sign-up paste** (officers). Click "Sign-up paste" in the Raid plan page, paste a sign-up list from Discord and click Match. Names are matched to your guild list. You see who is in the raid, online, offline or not in the guild, and counts per role. "Invite" sends one invite per click. Nothing is posted, sent or saved.
+**Sign-up paste** (officers). Click "Sign-up paste" on the Plan page, paste a sign-up list from Discord and click Match. Names are matched to your guild list. You see who is in the raid, online, offline or not in the guild, and counts per role. "Invite" sends one invite per click. Nothing is posted, sent or saved.
 
 **Addon check** (officers). Officers keep a list of up to 20 addon folder names, each with an optional lowest version. The list is shared between officers in officer chat. "Check addons" asks the online guildmates with Guild Hub once, at most once every 5 minutes. Each one answers only the officer who asked, by whisper, and only about the listed addons (version, missing or switched off). The results stay on the officer's screen for that session. A player can opt out in Settings > Raid > "Answer officers' addon checks": the officer then sees "opted out".
 
@@ -288,10 +373,12 @@ What you don't share, you can't see from others either:
 | If you don't share | You lose |
 |---|---|
 | Your position | The map dots (zone counts stay) |
-| Your professions | The Professions tab is locked, with a button to share |
+| Your professions | The Crafters and Guild lacks pages and the material line are locked, with a button to share |
 | Your group size | The GROUP column shows "-" |
 | Your raid info | The Ready, Lockouts and Resistances views are locked |
 | Your gear | You can't view others' gear |
+| Your main's name | You don't see others' main names |
+| Your quests | "Also on" and the Dungeon quests line are locked |
 
 Trial and Veteran accounts can't share, so these parts are locked for them. The status board stays open to everyone. Settings > What I share lists each item.
 
@@ -307,8 +394,8 @@ Copy the `GuildHub` folder into your WoW `AddOns` folder, then restart the game 
 | `/ghub help` | Show the list of commands |
 | `/ghub status` | Show who has Guild Hub and which version (beta testers too), the guild history counts, and how many addon messages you sent in the last 10 minutes |
 | `/ghub options` | Open Settings |
-| `/ghub map` | Open the Map tab (who is where; see [Guild map](#guild-map)) |
-| `/ghub prof <text>` | Open Professions with the search filled in |
+| `/ghub map` | Open the Map page (who is where; see [Guild map](#guild-map)) |
+| `/ghub prof <text>` | Open the Crafters page with the search filled in |
 | `/ghub who <zone>` | Open the Status board searched for a zone or name |
 | `/ghub lfg [dungeon] [note]` | Set your status to LFG. Short names such as strat, scholo, brd, lbrs, hot pick the dungeon. Nothing is posted |
 | `/ghub later <dungeon> <time> [note]` | Plan a dungeon or raid for later today, such as `strat 20:30`. `/ghub later clear` removes your plan (see [Plan later](#plan-later)) |
@@ -318,7 +405,7 @@ Copy the `GuildHub` folder into your WoW `AddOns` folder, then restart the game 
 | `/ghub start` | Open the Getting started walkthrough |
 | `/ghub recruit` | Show the guild's recruitment text to copy |
 | `/ghub ad trade` / `/ghub ad general` | Post the recruitment text (for the post button; see [Guild Recruiter](#guild-recruiter)) |
-| `/ghub selftest` | Check the window and saved data; shows one line to copy and send to the author (no names in it). `/ghub selftest full` also checks the Professions and Recruiting tabs |
+| `/ghub selftest` | Check the window and saved data; shows one line to copy and send to the author (no names in it). `/ghub selftest full` also checks the Crafters and Recruiting pages |
 | `/ghub debug` | Show addon messages |
 | `/ghub test big` | Run a test of splitting a long message |
 | `/ghub test activity` | Show what Guild Hub thinks you are doing |
@@ -336,13 +423,13 @@ Under Esc > Key Bindings > AddOns > Guild Hub you can set keys for "Open / close
 
 ## Settings
 
-Click the gear button in the title bar of the `/ghub` window (left of the "-"), or use `/ghub options` or "Settings" in the minimap button's quick menu. Click the gear again to go back to Status. The same settings are in Esc > Options > AddOns > Guild Hub. Settings are sorted into 9 groups: What I share, Status board, Professions, Map, Raid, Gear, Recruiting, Features and Debug. Between them you can switch off automatic activity, the "crafted by" tooltip line and the notes, set the quiet limit for notes, pause notes for 1 hour, unmute players, show or hide guildmates without Guild Hub, hide the minimap button, and turn the guild dots on the minimap on or off. The "Getting started" button opens the Getting started walkthrough. Raid settings (role, raid fields, "Rez available") are there too, and a switch for the "New in" note: a small card shown once after an update (never in combat or in an instance). The Guild Master sets which ranks count as officers.
+Click Settings at the bottom of the menu in the `/ghub` window, or use `/ghub options` or "Settings" in the minimap button's quick menu. The same settings are in Esc > Options > AddOns > Guild Hub. Settings are sorted into 9 groups: What I share, Status board, Professions, Map, Raid, Gear, Recruiting, Features and Debug. Between them you can switch off automatic activity, the "crafted by" tooltip line and the notes, set the quiet limit for notes, pause notes for 1 hour, unmute players, show or hide guildmates without Guild Hub, hide the minimap button, and turn the guild dots on the minimap on or off. The "Getting started" button opens the Getting started walkthrough. Raid settings (role, raid fields, "Rez available") are there too, and a switch for the "New in" note: a small card shown once after an update (never in combat or in an instance). The Guild Master sets which ranks count as officers. Guildmates get that setting from the Guild Master only, while both are online.
 
-**What I share.** This is at the top of Settings. It has one line each for your position, your professions, your group size, your raid info, your gear and your hearthstone location. Each line says "off = you also can't see others'" (see Fair trade). Trial and Veteran accounts can't share, so these lines are locked for them.
+**What I share.** This is at the top of Settings. It has one line each for your position, your professions, your group size, your raid info, your gear, your hearthstone location, your quests and your main's name. Each line says "off = you also can't see others'" (see Fair trade). Trial and Veteran accounts can't share, so these lines are locked for them.
 
 **Name mention.** "Note when my name is mentioned" (Settings > Status board, on by default) shows a small note when someone writes your name, or the name of one of your characters, in guild chat (officers also in officer chat). It never shows in instances and never replies.
 
-**Features.** The Features section lets you switch Professions, the Guild map, the Gear viewer and the Guild Recruiter on or off for yourself, and turn "Keep guild history on this computer" on or off (on by default). Officers can also switch a part off for the whole guild. They can only switch things off, never on, and the switch stops counting if they lose their officer rank.
+**Features.** The Features section lets you switch Professions, the Guild map, the Gear viewer, Quest buddies and the Guild Recruiter on or off for yourself, and turn "Keep guild history on this computer" on or off (on by default). Officers can also switch a part off for the whole guild. They can only switch things off, never on, and the switch stops counting if they lose their officer rank.
 
 **Guild history.** With "Keep guild history on this computer" on, Guild Hub saves these on your computer only. Nothing is sent to anyone:
 
@@ -401,30 +488,47 @@ The addon lives in `GuildHub\`. Files are loaded in this order (see `GuildHub_Fo
 | `Features\RaidTools.lua` | Raid tools: the raid plan, sign-up paste and addon check |
 | `Features\Gear.lua` | Gear viewer: reading and sharing gear, missing enchants, Check enchants |
 | `Features\Crafters.lua` | Ask guild list and the "Could learn this" tooltip line |
+| `Features\Cooldowns.lua` | Profession cooldowns: reading and sharing the times, the ready note |
+| `Features\Materials.lua` | The material tooltip line |
+| `Features\Lacks.lua` | What the guild lacks: comparing the recipe lists |
+| `Features\Links.lua` | Alts and main names: which characters belong together |
+| `Features\Favourites.lua` | Favourites: the star, the lit row and the login note |
+| `Features\Kudos.lua` | Recent groups and Kudos |
+| `Features\Search.lua` | Search everything: what it finds |
 | `UI\Widgets.lua` | Buttons, text boxes and the alert note |
 | `Features\Mention.lua` | The name mention note |
+| `Features\ZoneMates.lua` | The same-zone note |
 | `Features\Later.lua` | Plan later: plans, "I'm in" answers, the start-time invite list |
+| `Features\Offers.lua` | Offers: posting, asking and who signed up |
+| `Features\Quests.lua` | Quest buddies: reading and sharing quest numbers, "Also on", the Dungeon quests line |
 | `UI\LaterPanel.lua` | The Plan later pop-up and the Plans list |
 | `UI\ItemButton.lua` | The item button (tooltip, shift-click, missing-enchant mark) |
-| `UI\Toasts.lua` | The pop-up note queue: quiet rules, pause and the counts on tabs |
+| `UI\Toasts.lua` | The pop-up note queue: quiet rules, pause and the counts in the menu |
 | `UI\RecentNotes.lua` | The Recent notes list: the last 20 notes, kept for 24 hours |
-| `UI\MainFrame.lua` | The window, its tabs, the gear button and the minimap button |
-| `UI\StatusTab.lua` | The status board tab |
-| `UI\ProfessionsTab.lua` | The Professions tab |
+| `UI\Menu.lua` | The side menu: which places and pages there are |
+| `UI\SearchBox.lua` | The Search everything box and its list |
+| `UI\MainFrame.lua` | The window, its pages and the minimap button |
+| `UI\StatusTab.lua` | The Online now page (the status board) |
+| `UI\ProfessionsTab.lua` | The Crafters page |
 | `UI\MiniFrame.lua` | The small mini mode window |
 | `UI\Card.lua` | The small card ("Share my position", Getting started) |
 | `UI\Guide.lua` | The Getting started walkthrough |
-| `UI\RecruitPage.lua` | The Recruiting tab's Overview page, the Copy box and the join note |
-| `UI\RecruitAdPage.lua` | The Recruiting tab's Ad builder page |
-| `UI\RecruitBuddyPage.lua` | The Recruiting tab's New members page |
-| `UI\RecruitOffPage.lua` | The Recruiting tab's officer pages |
+| `UI\RecruitPage.lua` | The Recruiting page, the Copy box and the join note |
+| `UI\RecruitAdPage.lua` | The Guild ad page |
+| `UI\RecruitBuddyPage.lua` | The New members page |
+| `UI\RecruitOffPage.lua` | The Officer lists and Suggestions pages |
 | `UI\MapPins.lua` | Dots on the world map and minimap |
 | `UI\NameMenu.lua` | The right-click name menu |
-| `UI\MapTab.lua` | The Map tab ("Who is where") |
+| `UI\MapTab.lua` | The Map page |
 | `UI\Table.lua` | Sortable tables |
-| `UI\BoardsTab.lua` | The Boards tab (Raid board) |
-| `UI\RaidPlanPage.lua` | The Boards tab's Raid plan and Addon check pages |
+| `UI\BoardsTab.lua` | The Who is ready and Makeup pages |
+| `UI\TonightPage.lua` | The Tonight page |
+| `UI\RaidPlanPage.lua` | The Plan and Addon check pages |
 | `UI\GearPanel.lua` | The gear panel |
+| `UI\OffersPage.lua` | The Offers page |
+| `UI\LacksPage.lua` | The Guild lacks page |
+| `UI\GroupsPage.lua` | The Recent groups page |
+| `UI\TodayPage.lua` | The Today page |
 | `Options.lua` | Settings (the Settings page in the window and the Options page) |
 | `ApiTest.lua` | The `/ghub test api` check |
 | `SelfTest.lua` | The `/ghub selftest` check |

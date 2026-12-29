@@ -120,7 +120,7 @@ function GH:BuildBuddyPage(t, area)
 	b.inset:SetPoint("TOPLEFT", RIGHT_X - 4, TOP + 2)
 	b.inset:SetSize(TEXT_W + 8, ROWS * ROW_H + 6)
 	for i = 1, ROWS do b.rows[i] = MakeRow(body, TOP - (i - 1) * ROW_H) end
-	b.empty = W.Text(body, "GameFontDisable", L.BUD_NEW_EMPTY, "CENTER")
+	b.empty = W.Text(b.inset, "GameFontDisable", L.BUD_NEW_EMPTY, "CENTER")
 	b.empty:SetPoint("TOP", b.inset, "TOP", 0, -40)
 	b.empty:SetWidth(TEXT_W - 20)
 	b.more = W.Text(body, "GameFontDisableSmall", "")

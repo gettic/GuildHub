@@ -58,6 +58,9 @@ function GH:RebuildRoster()
 	if self.AltRosterCheck then self:AltRosterCheck(roster) end -- own characters seen online / left (Alts.lua)
 	if self.ProfRosterCheck then self:ProfRosterCheck(roster) end -- players who left: professions deleted
 	if self.LaterRosterCheck then self:LaterRosterCheck(roster) end -- 1.1.3: plans / joiners of players who left
+	if self.QuestsRosterCheck then self:QuestsRosterCheck(roster) end -- 1.1.4: quest lists of players offline / gone
+	if self.ZoneMatesCheck then self:ZoneMatesCheck(roster) end -- guildmates in your zone (Features\ZoneMates.lua)
+	if self.FavouritesCheck then self:FavouritesCheck(roster) end -- a favourite logged in (Features\Favourites.lua)
 	if self.RecordRoster then self:RecordRoster(roster) end         -- guild history (Features\Recorders.lua)
 	if self.started then self:ApplyFeatures() end -- a guild switch counts only while its officer still is one
 	if self.MapRosterCheck then self:MapRosterCheck() end -- offline players' map dots, zone counts

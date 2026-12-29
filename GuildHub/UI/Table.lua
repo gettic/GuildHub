@@ -1,8 +1,8 @@
 -- Guild Hub: a sortable table (1.0.1, plans\next-batch-1.0.x X1; the Boards tab's pages use it).
---   local t = W.Table(parent, { width = 840, rowH = 20, onSort = fn(key, rev), setupRow = fn(r), onEnter, onClick })
+--   local t = W.Table(parent, { width = 840, rowH = 20, onSort = fn(key, rev), setupRow = fn(r), fillRow = fn(r, row), onEnter, onClick })
 --   t:SetColumns({ { key, label, w, align = "LEFT"|"CENTER"|"RIGHT", sort = fn(row) -> value or nil,
 --                    fill = fn(cell, row) (cell.fs text, cell.icons[1..2] textures, cell.marks[1..2]) }, ... })
---   t:SetRows(rows)  -- rows are plain tables; { header = text, count = n } rows are group headers
+--   t:SetRows(rows)  -- rows are plain tables; { header = text, count = n, right = text } rows are group headers
 --   t:SetSort(key, rev) / t.sortKey, t.sortRev
 -- Header buttons sort (click again = reverse). Rows: Blizzard's ScrollBox list (W.ScrollList), else our
 -- own rows with the mouse wheel. Plain display frames only.
@@ -10,7 +10,7 @@ local _, ns = ...
 local W = ns.Widgets
 
 local MAX_COLS = 10
-local HEAD_H = 20
+local HEAD_H = 22
 
 -- Sorts rows by a column's sort value; rows without a value always go last; then by name.
 function W.SortRows(rows, col, rev)
@@ -82,6 +82,9 @@ local function SetupRow(t, r)
 	r.hl = W.RowHighlight(r)
 	r.header = W.Text(r, "GameFontNormal")
 	r.header:SetPoint("LEFT", 8, 0)
+	r.headerRight = W.Text(r, "GameFontHighlightSmall", nil, "RIGHT") -- a header's own text on the right (d.right)
+	r.headerRight:SetPoint("RIGHT", -8, 0)
+	r.headerRight:SetTextColor(W.COLOR.quiet[1], W.COLOR.quiet[2], W.COLOR.quiet[3])
 	r.headerLine = W.HeaderLine(r, r.header)
 	if r.RegisterForClicks then r:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
 	r:SetScript("OnEnter", function(s)
@@ -100,7 +103,8 @@ local function FillRow(t, r, d)
 	r.data = d
 	local isHeader = d.header ~= nil
 	r.header:SetShown(isHeader)
-	if r.headerLine then r.headerLine:SetShown(isHeader) end
+	r.headerRight:SetText(isHeader and d.right or "")
+	if r.headerLine then r.headerLine:SetShown(isHeader and not d.right) end
 	r.hl:SetShown(not isHeader)
 	for i = 1, MAX_COLS do
 		local c = r.cells[i]
@@ -119,11 +123,12 @@ local function FillRow(t, r, d)
 	else
 		r.bg:SetColorTexture(1, 1, 1, d.isSelf and 0.07 or 0.03)
 	end
+	if t.fillRow then t.fillRow(r, d) end
 end
 
 function W.Table(parent, spec)
 	local t = { columns = {}, rows = {}, layoutId = 0, rowH = spec.rowH or 20, width = spec.width or 600,
-		onSort = spec.onSort, setupRow = spec.setupRow, onEnter = spec.onEnter, onClick = spec.onClick }
+		onSort = spec.onSort, setupRow = spec.setupRow, fillRow = spec.fillRow, onEnter = spec.onEnter, onClick = spec.onClick }
 	local frame = CreateFrame("Frame", nil, parent)
 	t.frame = frame
 	-- header buttons
@@ -134,16 +139,8 @@ function W.Table(parent, spec)
 	t.head = head
 	t.headButtons = {}
 	for i = 1, MAX_COLS do
-		local b = CreateFrame("Button", nil, head)
-		b:SetHeight(HEAD_H)
-		local fs = W.Text(b, "GameFontNormalSmall")
-		fs:SetPoint("LEFT", 4, 0)
-		fs:SetPoint("RIGHT", -12, 0)
-		fs:SetWordWrap(false)
-		b.label = fs
-		local arrow = W.Text(b, "GameFontNormalSmall")
-		arrow:SetPoint("LEFT", fs, "LEFT", 0, 0)
-		b.arrow = arrow
+		local b = W.ColumnTab(head, "", 40)
+		b.label:SetWordWrap(false)
 		local hl = W.RowHighlight(b)
 		hl:SetAlpha(0.5)
 		b:SetScript("OnClick", function(s)
@@ -156,8 +153,6 @@ function W.Table(parent, spec)
 		b:Hide()
 		t.headButtons[i] = b
 	end
-	local line = W.Divider(frame, t.width)
-	line:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, 0)
 	-- the rows
 	local area = CreateFrame("Frame", nil, frame)
 	area:SetPoint("TOPLEFT", 0, -(HEAD_H + 4))
@@ -230,7 +225,7 @@ function W.Table(parent, spec)
 			local on = b.col and b.col.key == self.sortKey and type(b.col.sort) == "function"
 			local text = b.col and b.col.label or ""
 			b.label:SetText(on and (text .. (self.sortRev and " v" or " ^")) or text)
-			local c = on and W.COLOR.highlight or W.COLOR.normal
+			local c = on and W.COLOR.normal or W.COLOR.head
 			b.label:SetTextColor(c[1], c[2], c[3])
 		end
 		if self.scrollBox then

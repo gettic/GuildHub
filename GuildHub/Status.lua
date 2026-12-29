@@ -1124,7 +1124,7 @@ function GH:LiveZone()
 end
 
 -- opts: { search = "text", sort = "activity"|"level"|"zone"|"rank"|"name", compact = bool, showNoAddon = bool,
---         skipSelf = bool (mini window), folded = { [group] = true } (Status tab, activity sort) }
+--         favOnly = bool (no group headers), skipSelf = bool (mini window), folded = { [group] = true } (Status tab, activity sort) }
 -- Returns rows, onlineCount, withAddonCount. Header rows: { header = group, count = n }.
 function GH:BuildStatusRows(opts)
 	opts = opts or {}
@@ -1179,13 +1179,16 @@ function GH:BuildStatusRows(opts)
 				local u = self.addonUsers[name]
 				row.grp = u and u.grp
 			end
+			row.main = self.MainOf and self:MainOf(name) or nil -- Features\Links.lua
 			local keep = true
 			if row.noAddon and not opts.showNoAddon then keep = false end
 			if opts.compact and row.group ~= "lfg" then keep = false end
 			if opts.skipSelf and row.isSelf then keep = false end
+			if opts.favOnly and not self:IsFavourite(name) then keep = false end
 			if keep and search then
 				keep = find(lower(row.short), search, 1, true) or find(lower(row.zone), search, 1, true)
 					or find(lower(row.status), search, 1, true) or find(lower(row.rank), search, 1, true)
+					or (row.main and find(lower(U.ShortName(row.main)), search, 1, true))
 			end
 			if keep then list[#list + 1] = row end
 		end
@@ -1203,7 +1206,7 @@ function GH:BuildStatusRows(opts)
 		return a.short < b.short
 	end)
 
-	if sort ~= "activity" then return list, online, withAddon end
+	if sort ~= "activity" or opts.favOnly then return list, online, withAddon end
 	-- 1.0.0-beta.2 (Q5): opts.folded = { [group] = true } (profile.folded): the header stays with its
 	-- count, its rows are left out
 	local folded = type(opts.folded) == "table" and opts.folded or nil

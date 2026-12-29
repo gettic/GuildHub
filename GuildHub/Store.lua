@@ -241,6 +241,7 @@ function GH:GetGuildDB()
 	if type(gdb.members) ~= "table" then gdb.members = {} end
 	if type(gdb.feed) ~= "table" then gdb.feed = {} end
 	if gdb.lastOnline ~= nil and type(gdb.lastOnline) ~= "number" then gdb.lastOnline = 0 end
+	if gdb.syncFrom ~= nil and type(gdb.syncFrom) ~= "number" then gdb.syncFrom = nil end -- Sync.lua SendHello
 	-- 0.4.0: officers' guild feature switch, and the guild history kept on this computer
 	if type(gdb.featOff) ~= "table" or type(gdb.featOff.off) ~= "table" then gdb.featOff = { off = {}, ts = 0 } end
 	if type(gdb.featOff.ts) ~= "number" then gdb.featOff.ts = 0 end
@@ -397,6 +398,8 @@ function GH:Prune()
 	if self.PruneOwnChars then self:PruneOwnChars() end -- Alts.lua: own characters not played for a year
 	local gdb = self:GetGuildDB()
 	if not gdb then return end
+	if self.PruneFavourites then self:PruneFavourites() end -- Features\Favourites.lua
+	if self.PruneLinks then self:PruneLinks() end -- Features\Links.lua: leavers' characters
 	local cutoff = U.Now() - self.PRUNE_DAYS * 86400
 	local me = self:MyName()
 	local removed = 0

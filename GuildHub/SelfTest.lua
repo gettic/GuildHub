@@ -15,7 +15,7 @@ ns.SelfTest = ST
 local MAX_LIST = 8          -- skipped names listed in the report
 local COVER_SHARE = 0.3     -- a part counts as covered when this much of it is under another frame
 local SCREEN_SLACK = 2      -- px
-local COPY_MAX = 4000       -- report length
+local COPY_MAX = 6000       -- report length
 
 local run                   -- the run in progress (nil when idle)
 
@@ -292,20 +292,29 @@ local function Win() return GH.mainFrame end
 function ST.MainParts()
     local f = GH.mainFrame or {}
     local t = GH.statusTab or {}
-    local tabs = f.tabs or {}
+    local menu = GH.menu or {}
+    local places = menu.places or {}
+    local function Closed(key) -- a place without a page you can open isn't in the menu
+        for _, p in ipairs(GH.PLACES) do if p.key == key then return #GH:PlacePages(p) == 0 end end
+        return true
+    end
     return {
         { name = "window", obj = f },
         { name = "close", obj = f.closeButton, top = true, titleBar = true },
         { name = "mini", obj = f.miniButton, top = true, titleBar = true },
-        { name = "settings", obj = f.gearButton, top = true, titleBar = true, art = f.gearButton and f.gearButton.icon and { "icon" } or nil },
-        { name = "tab.status", obj = tabs.status },
-        { name = "tab.prof", obj = tabs.professions, opt = not GH:FeatureOn("prof"), shownOnly = not GH:FeatureOn("prof") },
-        { name = "tab.members", obj = tabs.members, opt = not GH:FeatureOn("recruit"), shownOnly = not GH:FeatureOn("recruit") },
-        -- 0.6.0-beta.3: the Map tab (hidden while the map feature is off)
-        { name = "tab.map", obj = tabs.map, opt = not GH:FeatureOn("map"), shownOnly = not GH:FeatureOn("map") },
+        { name = "search", obj = f.search },
+        { name = "settings", obj = f.settingsButton },
+        { name = "menu", obj = menu.frame },
+        { name = "menu.today", obj = places.today },
+        { name = "menu.people", obj = places.people },
+        { name = "menu.help", obj = places.help, opt = Closed("help"), shownOnly = Closed("help") },
+        { name = "menu.raid", obj = places.raid, opt = Closed("raid"), shownOnly = Closed("raid") },
+        { name = "menu.guild", obj = places.guild, opt = Closed("guild"), shownOnly = Closed("guild") },
+        { name = "menu.officers", obj = places.officers, opt = Closed("officers"), shownOnly = Closed("officers") },
         { name = "status.search", obj = t.search },
         { name = "status.sort", obj = t.sort },
         { name = "status.lfgOnly", obj = t.compact },
+        { name = "status.favOnly", obj = t.favOnly },
         { name = "status.list", obj = t.listInset },
         { name = "status.panel", obj = t.panel },
         -- 0.6.0 Find me (hidden while the map feature is off)
@@ -370,22 +379,22 @@ local function CheckMyStatus()
     local t = GH.statusTab
     if not (t and t.panel) then return Skip("mystatus", "(no panel)") end
     Count()
-    local ph = Read(t.panel, "GetHeight")
-    if type(ph) == "number" and not IsSecret(ph) and type(t.layoutBottom) == "number" and -t.layoutBottom + 20 > ph then
+    local _, ph = Read(t.panel, "GetHeight") -- the status comes first
+    if type(ph) == "number" and type(t.layoutBottom) == "number" and -t.layoutBottom + 20 > ph then
         Problem("MY", "panel", ("parts need %d px, the panel has %d"):format(-t.layoutBottom + 20, ph))
     end
     Count()
-    local tabB = GH.mainFrame and GH.mainFrame.tabs and GH.mainFrame.tabs.status
+    local tabB = GH.MenuButtonFor and GH:MenuButtonFor("status")
     if tabB and GH.SetBadge then
         local before = GH:BadgeCount("status")
-        local w0 = Read(tabB, "GetWidth")
+        local _, w0 = Read(tabB, "GetWidth")
         GH:SetBadge("status", 3)
-        local w1 = Read(tabB, "GetWidth")
+        local _, w1 = Read(tabB, "GetWidth")
         local b = GH.mainFrame.badgeParts and GH.mainFrame.badgeParts.status
-        local bw = b and Read(b, "GetWidth")
+        local _, bw = Read(b, "GetWidth")
         GH:SetBadge("status", before)
-        if w0 ~= w1 then Problem("MY", "badge", "the tab changed size with a badge") end
-        if type(bw) == "number" and not IsSecret(bw) and bw > 16 then Problem("MY", "badge", ("badge %d px wide"):format(bw)) end
+        if w0 ~= w1 then Problem("MY", "badge", "the menu button changed size with a badge") end
+        if type(bw) == "number" and bw > 16 then Problem("MY", "badge", ("badge %d px wide"):format(bw)) end
         run.state.badgeArt = b and b.art
     end
     Count()
@@ -442,32 +451,34 @@ function ST.MapParts()
     }
 end
 
--- 0.6.0-beta.3: no toolbar part overlaps a tab, and the tab row keeps its right end free (>= 200 px)
-local function CheckTabRow()
-    local f = GH.mainFrame
-    if not f or not f.tabs then return end
-    Count()
-    local free = GH.TabRowFree and GH:TabRowFree()
-    if type(free) == "number" and not IsSecret(free) and free < (GH.TAB_FREE_PX or 200) then
-        Problem("TABS", "free", ("%d px free at the right end (want %d)"):format(free, GH.TAB_FREE_PX or 200))
-    end
-    Count()
-    local bars = {}
-    local st, pt = GH.statusTab or {}, GH.profTab or {}
-    for _, o in ipairs({ st.search, st.sort, st.compact, pt.search, pt.filter, pt.online,
-        GH.mapTab and GH.mapTab.search, GH.mapTab and GH.mapTab.addonOnly }) do
-        if o and o.IsShown and o:IsShown() then bars[#bars + 1] = o end
-    end
-    for key, b in pairs(f.tabs) do
-        local rb = b:IsShown() and ScreenRect(b)
-        if type(rb) == "table" then
-            for _, o in ipairs(bars) do
-                local ro = ScreenRect(o)
-                if type(ro) == "table" and Overlap(ro, rb) > 4 then Problem("TABS", key, "a toolbar part overlaps the tab") end
+-- The side menu: every shown button lies inside the menu, none covers the next, and one page is lit.
+local function CheckMenu()
+    local menu = GH.menu
+    if not (menu and menu.frame:IsShown()) then return end
+    local box, shown, lit = ScreenRect(menu.frame), {}, 0
+    for _, list in ipairs({ menu.places, menu.pages }) do
+        for key, b in pairs(list) do
+            if b:IsShown() then
+                shown[#shown + 1] = { key = key, rect = ScreenRect(b) }
+                if b.active and list == menu.pages then lit = lit + 1 end -- (the open place is lit too)
             end
         end
     end
-    if type(free) == "number" and not IsSecret(free) then Info(("tab row free %d px"):format(free)) end
+    Count()
+    if lit ~= (GH.mainFrame.currentTab == "settings" and 0 or 1) then Problem("MENU", "lit", ("%d pages are lit"):format(lit)) end
+    Count()
+    for i, one in ipairs(shown) do
+        if type(one.rect) == "table" then
+            if type(box) == "table" and Overlap(one.rect, box) < 4 then Problem("MENU", one.key, "outside the menu") end
+            for j = i + 1, #shown do
+                local other = shown[j]
+                if type(other.rect) == "table" and Overlap(one.rect, other.rect) > 4 then
+                    Problem("MENU", one.key, "covers " .. other.key)
+                end
+            end
+        end
+    end
+    Info(("menu buttons %d"):format(#shown))
 end
 
 -- 0.6.0-beta.3: the name menu's entries (built, never opened: nothing pops up) on yourself and on one
@@ -551,15 +562,14 @@ local function CheckQoL()
         if folded.other ~= before or mid == before then Problem("FOLD", "toggle", "a header click didn't fold / unfold") end
         fold = "ok"
     end
-    -- tab tips
+    -- menu tips
     Count()
     local f = GH.mainFrame
     local tips, tabs = 0, 0
-    for _, d in ipairs(f and f.tabList or {}) do
+    for key, b in pairs(GH.menu and GH.menu.places or {}) do
         tabs = tabs + 1
-        local b = f.tabs[d.key]
-        if b and type(b.ghTip) == "string" and b.ghTip ~= "" then tips = tips + 1
-        else Problem("TIPS", d.key, "tab without a tooltip") end
+        if type(b.ghTip) == "string" and b.ghTip ~= "" then tips = tips + 1
+        else Problem("TIPS", key, "menu button without a tooltip") end
     end
     -- Promote / Demote / Remove: only in an officer's menu on a non-officer member; Remove last
     Count()
@@ -606,7 +616,7 @@ function ST.RecruitParts()
     local t = GH.recruitTab or {}
     local officer = IsInGuild() and GH:IsOfficer(GH:MyName())
     local parts = {
-        { name = "rec.side", obj = t.side },
+        { name = "rec.menu", obj = GH.menu and GH.menu.frame },
         { name = "rec.area", obj = t.area },
         { name = "rec.needTitle", obj = t.needTitle },
         { name = "rec.class1", obj = t.classes and t.classes.WARRIOR, art = { "icon" } },
@@ -952,8 +962,9 @@ end
 
 -- full mode: the Recruiting tab after Professions (only when the recruiter is on and we're in a guild)
 local function NextMembers()
-    if run.mode == "full" and GH:FeatureOn("recruit") and IsInGuild() and GH.mainFrame.tabs.members then
+    if run.mode == "full" and GH:FeatureOn("recruit") and IsInGuild() and GH.tabDefs.members then
         run.state.prevTab = run.state.prevTab or GH.mainFrame.currentTab
+        run.state.prevRecruit = GH.recruitTab and GH.recruitTab.side and GH.recruitTab.side.selected or "recruit"
         GH:ShowTab("members")
         return Later(2, StepMembers)
     end
@@ -966,7 +977,7 @@ function ST.BoardsParts()
     local t = GH.boardsTab or {}
     local view = GH.db.profile.raidView
     local parts = {
-        { name = "brd.side", obj = t.side },
+        { name = "brd.menu", obj = GH.menu and GH.menu.frame },
         { name = "brd.side.raid", obj = t.side and t.side.buttons and t.side.buttons.raid },
         { name = "brd.side.plan", obj = t.side and t.side.buttons and t.side.buttons.plan }, -- 1.0.3
         { name = "brd.side.audit", obj = t.side and t.side.buttons and t.side.buttons.audit, opt = true, shownOnly = true },
@@ -978,12 +989,11 @@ function ST.BoardsParts()
     }
     if view == "tonight" then
         local f = t.tonight or {}
-        parts[#parts + 1] = { name = "tn.card", obj = f.card }
         parts[#parts + 1] = { name = "tn.yes", obj = f.yes }
         parts[#parts + 1] = { name = "tn.maybe", obj = f.maybe }
         parts[#parts + 1] = { name = "tn.no", obj = f.no }
-        parts[#parts + 1] = { name = "tn.counts", obj = f.counts }
-        parts[#parts + 1] = { name = "tn.queueHead", obj = f.queue and f.queue.head }
+        for i, tile in ipairs(f.tiles or {}) do parts[#parts + 1] = { name = "tn.count" .. i, obj = tile } end
+        parts[#parts + 1] = { name = "tn.side", obj = f.side }
         parts[#parts + 1] = { name = "tn.summon", obj = f.tSummon }
         parts[#parts + 1] = { name = "tn.refresh", obj = t.refresh }
     elseif t.table and t.table.frame:IsShown() then
@@ -1016,9 +1026,12 @@ local function StepBoards()
         local before = type(saved) == "table" and { key = saved.key, rev = saved.rev } or nil
         local b = t.table.headButtons[1]
         if b and b.col and b.col.sort then
-            local click = b:GetScript("OnClick") -- the header's own handler, twice (sort, then reverse)
+            -- twice on a new column = sorted, then reversed; twice on the column already sorted = as it was
+            local want = true
+            if t.table.sortKey == b.col.key then want = t.table.sortRev and true or false end
+            local click = b:GetScript("OnClick") -- the header's own handler
             if click then click(b, "LeftButton"); click(b, "LeftButton") end
-            if t.table.sortKey ~= b.col.key or not t.table.sortRev then Problem("BRD", "sort", "header click didn't sort / reverse") end
+            if t.table.sortKey ~= b.col.key or (t.table.sortRev and true or false) ~= want then Problem("BRD", "sort", "header click didn't sort / reverse") end
         end
         GH.db.profile.raidSort = before or { key = "durability" }
     end
@@ -1042,6 +1055,7 @@ local function StepBoards()
     end
     if GH.ShowGearPanel and GH:FeatureOn("gear") then
         -- 1.0.2: your own gear panel (read live, nothing asked or sent), then the settings tree
+        run.state.gearShown = true
         GH:ShowGearPanel(GH:MyName())
         return Later(1, function()
             local list = {}
@@ -1051,6 +1065,7 @@ local function StepBoards()
             Count()
             if (GH.blobStats.asked or 0) ~= (run.state.blobAsked or 0) then Problem("GEAR", "asked", "your own panel sent a request") end
             GH:HideGearPanel()
+            run.state.gearShown = nil
             ST.CheckSettingsTree()
             NextMembers()
         end)
@@ -1080,7 +1095,7 @@ function ST.StepRaidPlan()
     elseif step == 2 then
         CheckGroup(GH:RaidPlanParts(), Win())
         t.planMode = run.state.prevPlanMode or "groups"
-        if t.side.buttons.audit and t.side.buttons.audit:IsShown() then
+        if GH:PageAllowed(GH:PageByKey("audit")) then
             GH:ShowBoard("audit")
             return Later(1, ST.StepRaidPlan)
         end
@@ -1088,7 +1103,7 @@ function ST.StepRaidPlan()
     elseif step == 3 then
         if t.audit:IsShown() then CheckGroup(GH:AuditParts(), Win()) end
         Count()
-        if not officer and t.side.buttons.audit:IsShown() then Problem("RAIDTOOLS", "audit", "Addon check shown to a member") end
+        if not officer and GH:PageAllowed(GH:PageByKey("audit")) then Problem("RAIDTOOLS", "audit", "Addon check shown to a member") end
         return ST.StepRaidPlan()
     end
     Count()
@@ -1106,7 +1121,7 @@ function ST.CheckSettingsTree()
     if not ok or type(flat) ~= "table" then return Problem("OPT", "tree", "options table did not build") end
     for _, key in ipairs({ "debug", "autoActivity", "alertLfg", "profTooltip", "recipeLearnLine", "mapMinimap", "raidRole",
         "shareGroup", "shareProf", "gearShare", "gearMarks", "gearTooltip", "officerRank", "minimapHide",
-        "raidAnswerAudit", "mentionNote" }) do -- 1.0.3
+        "raidAnswerAudit", "mentionNote", "zoneNote" }) do -- 1.0.3
         if not flat[key] then Problem("OPT", key, "missing from the settings tree") end
     end
     local n = 0
@@ -1115,10 +1130,13 @@ function ST.CheckSettingsTree()
 end
 
 local function NextBoards()
-    if run.mode == "full" and not run.state.boardsDone and GH:FeatureOn("raid") and GH.mainFrame.tabs.boards then
+    if run.mode == "full" and not run.state.boardsDone and GH:FeatureOn("raid") and GH.tabDefs.boards then
         run.state.boardsDone = true
         run.state.prevTab = run.state.prevTab or GH.mainFrame.currentTab
         run.state.prevRaidView = GH.db.profile.raidView
+        local sort = GH.db.profile.raidSort
+        run.state.prevRaidSort = type(sort) == "table" and { key = sort.key, rev = sort.rev } or nil
+        run.state.prevBoard = GH.boardsTab and GH.boardsTab.side.selected
         run.state.boardStep = 1
         run.state.blobAsked = GH.blobStats and GH.blobStats.asked or 0
         GH:ShowTab("boards")
@@ -1132,7 +1150,7 @@ end
 -- 0.6.0-beta.3: the Map tab (full mode). Opening it must not add to the taint counter.
 local function StepMap()
     CheckGroup(ST.MapParts(), Win())
-    Guard("tabrow", CheckTabRow)
+    Guard("menu", CheckMenu)
     Count()
     local before = run.state.taintBefore or 0
     local now = GH.actionBlocked and GH.actionBlocked.n or 0
@@ -1141,7 +1159,7 @@ local function StepMap()
 end
 
 local function NextMap()
-    if run.mode == "full" and GH:FeatureOn("map") and GH.mainFrame.tabs.map then
+    if run.mode == "full" and GH:FeatureOn("map") and GH.tabDefs.map then
         run.state.prevTab = run.state.prevTab or GH.mainFrame.currentTab
         run.state.taintBefore = GH.actionBlocked and GH.actionBlocked.n or 0
         GH:ShowTab("map")
@@ -1152,7 +1170,7 @@ end
 
 local function StepProf()
     CheckGroup(ST.ProfParts(), Win())
-    Guard("tabrow", CheckTabRow)
+    Guard("menu", CheckMenu)
     NextMap()
 end
 
@@ -1244,20 +1262,47 @@ local function CheckGuide()
         GH.db.profile.guideOff and "y" or "n", GH:GuideTodo(), total))
 end
 
+-- Today, Offers, Recent groups and Guild lacks (their parts), then on to the professions
+local function StepPages()
+    local i = run.state.pageStep
+    CheckGroup(i == 1 and GH:TodayParts() or i == 2 and GH:OffersParts() or i == 3 and GH:GroupsParts() or GH:LacksParts(), Win())
+    if i == 1 then
+        run.state.pageStep = 2
+        GH:ShowTab("offers")
+        return Later(2, ST.StepPages)
+    end
+    if i == 2 then
+        run.state.pageStep = 3
+        GH:ShowTab("groups")
+        return Later(2, ST.StepPages)
+    end
+    if i == 3 and GH:FeatureOn("prof") then
+        run.state.pageStep = 4
+        GH:ShowTab("lacks")
+        return Later(2, ST.StepPages)
+    end
+    if GH:FeatureOn("prof") then
+        GH:ShowTab("professions") -- built on first show
+        return Later(2, StepProf)
+    end
+    NextMap()
+end
+ST.StepPages = StepPages
+
 local function StepMain()
     CheckGroup(ST.MainParts(), Win())
     CheckGroup(ST.MyStatusParts(), Win())
     Guard("mystatus", CheckMyStatus)
-    Guard("tabrow", CheckTabRow)
+    Guard("menu", CheckMenu)
     Guard("card", CheckCard)
     Guard("guide", CheckGuide)
     Guard("menu", CheckNameMenu)
     Guard("qol", CheckQoL)
-    if run.mode == "full" and GH:FeatureOn("prof") then
-        -- the Professions tab (built on first show); Restore goes back to the page that was open
+    if run.mode == "full" then -- the other pages; Restore goes back to the page that was open
         run.state.prevTab = run.state.prevTab or GH.mainFrame.currentTab
-        GH:ShowTab("professions")
-        return Later(2, StepProf)
+        run.state.pageStep = 1
+        GH:ShowTab("today")
+        return Later(2, StepPages)
     end
     NextMap()
 end
@@ -1274,6 +1319,23 @@ end
 local function Restore()
     local s = run.state
     local w = Win()
+    -- the Boards and Recruiting pages too: a run stopped by combat is still on one of the pages it opened
+    if s.boardsDone then
+        Try("boards", function()
+            GH.db.profile.raidView = s.prevRaidView or "ready"
+            GH.db.profile.raidSort = s.prevRaidSort or { key = "durability" }
+            local t = GH.boardsTab
+            if t and s.planDone then t.planMode = s.prevPlanMode or "groups" end
+            if t and t.side then t.side:Select(s.prevBoard or "raid") end
+            if s.gearShown and GH.HideGearPanel then GH:HideGearPanel() end
+        end)
+    end
+    if s.prevRecruit then
+        Try("recruit", function()
+            local t = GH.recruitTab
+            if t and t.side then t.side:Select(s.prevRecruit) end
+        end)
+    end
     if s.prevTab and w then Try("tab", GH.ShowTab, GH, s.prevTab) end
     if s.miniWasShown and GH.miniFrame then Try("mini", GH.SetMiniMode, GH, true) end
     if s.openedWindow and w then Try("window", w.Hide, w) end

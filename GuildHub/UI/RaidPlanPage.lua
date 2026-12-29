@@ -8,8 +8,8 @@ local _, ns = ...
 local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
-local X0 = 170                 -- the Boards tab's content edge (UI\BoardsTab.lua)
-local W_ALL = 1030 - X0 - 2    -- 858
+local X0 = 0
+local W_ALL = GH.PAGE_W
 local BOSS_ROWS, LINE_ROWS, NAME_ROWS = 12, 8, 18
 local SLOT_H, GROUP_W = 13, 160
 local PASTE_ROWS = 16
@@ -59,6 +59,16 @@ end
 ------------------------------------------------------------------------
 -- Raid plan page
 ------------------------------------------------------------------------
+-- A line box that is being edited is saved to ITS boss before another boss, raid or line takes its place
+-- (ClearFocus runs OnEditFocusLost at once). Without this the text went to the newly picked boss.
+local function CommitLines()
+	local f = GH.boardsTab and GH.boardsTab.plan
+	for _, r in ipairs(f and f.b and f.b.lineRows or {}) do
+		if r.who:HasFocus() then r.who:ClearFocus() end
+		if r.text:HasFocus() then r.text:ClearFocus() end
+	end
+end
+
 local function BuildBar(tab, f)
 	local bar = CreateFrame("Frame", nil, f)
 	bar:SetPoint("TOPLEFT", 0, 0)
@@ -70,7 +80,7 @@ local function BuildBar(tab, f)
 			for _, key in ipairs(GH.PLAN_RAID_ORDER) do
 				local name, size = GH:PlanRaidName(key, nil)
 				root:CreateRadio(size and ("%s (%d)"):format(name, size) or name, function() return GH:PlanRaidKey() == key end,
-					function() GH:SetPlanRaid(key) end)
+					function() CommitLines(); GH:SetPlanRaid(key) end)
 			end
 		end)
 	else
@@ -78,6 +88,7 @@ local function BuildBar(tab, f)
 			local order, cur = GH.PLAN_RAID_ORDER, GH:PlanRaidKey()
 			local idx = 1
 			for i, k in ipairs(order) do if k == cur then idx = i end end
+			CommitLines()
 			GH:SetPlanRaid(order[idx % #order + 1])
 		end)
 	end
@@ -91,6 +102,7 @@ local function BuildBar(tab, f)
 	f.src:SetPoint("LEFT", f.modePaste, "RIGHT", 12, 0)
 	f.src:SetWidth(200)
 	f.send = Btn(bar, L.PLAN_SEND, 120, function()
+		CommitLines()
 		GH:PlanSend()
 		GH:DrawBoardsTab()
 	end)
@@ -110,7 +122,7 @@ end
 
 local function BuildBosses(f)
 	local box = W.Inset(f)
-	box:SetPoint("TOPLEFT", 0, -28)
+	box:SetPoint("TOPLEFT", 0, -GH.TOOLBAR_H)
 	box:SetSize(168, 226)
 	f.bossBox = box
 	f.bossTitle = Title(box, L.PLAN_BOSSES, 8, -6)
@@ -137,8 +149,8 @@ local function BuildBosses(f)
 		b.count:SetWidth(30)
 		b.remove = W.TitleButton(b, "close", 14)
 		b.remove:SetPoint("RIGHT", 0, 0)
-		b.remove:SetScript("OnClick", function() GH:PlanRemoveBoss(b.index) end)
-		b:SetScript("OnClick", function() GH.planBoss = b.index; GH:DrawBoardsTab() end)
+		b.remove:SetScript("OnClick", function() CommitLines(); GH:PlanRemoveBoss(b.index) end)
+		b:SetScript("OnClick", function() CommitLines(); GH.planBoss = b.index; GH:DrawBoardsTab() end)
 		f.bossRows[i] = b
 	end
 	f.bossAdd = W.EditBox(box, 104, 20, 40, L.PLAN_BOSS_HINT)
@@ -152,7 +164,7 @@ end
 
 local function BuildLines(f)
 	local box = W.Inset(f)
-	box:SetPoint("TOPLEFT", 172, -28)
+	box:SetPoint("TOPLEFT", 172, -GH.TOOLBAR_H)
 	box:SetSize(480, 226)
 	f.lineBox = box
 	f.lineTitle = Title(box, "", 8, -6)
@@ -176,7 +188,7 @@ local function BuildLines(f)
 		r.line:SetWidth(340)
 		r.remove = W.TitleButton(box, "close", 18)
 		r.remove:SetPoint("TOPLEFT", 456, y - 1)
-		r.remove:SetScript("OnClick", function() GH:PlanRemoveLine(GH.planBoss or 1, i) end)
+		r.remove:SetScript("OnClick", function() CommitLines(); GH:PlanRemoveLine(GH.planBoss or 1, i) end)
 		local function Save()
 			GH:PlanSetLine(GH.planBoss or 1, i, r.who:GetText(), r.text:GetText())
 		end
@@ -264,7 +276,7 @@ end
 
 local function BuildNames(f)
 	local box = W.Inset(f)
-	box:SetPoint("TOPLEFT", 656, -28)
+	box:SetPoint("TOPLEFT", 656, -GH.TOOLBAR_H)
 	box:SetSize(W_ALL - 656, 428)
 	f.nameBox = box
 	f.nameTitle = Title(box, "", 8, -6)
@@ -325,7 +337,7 @@ end
 
 local function BuildPaste(f)
 	local p = CreateFrame("Frame", nil, f)
-	p:SetPoint("TOPLEFT", 0, -28)
+	p:SetPoint("TOPLEFT", 0, -GH.TOOLBAR_H)
 	p:SetPoint("BOTTOMRIGHT", 0, 0)
 	f.paste = p
 	local box = W.Inset(p)
@@ -454,7 +466,7 @@ local function BuildAudit(tab, page)
 	tab.audit = f
 	-- the list (left)
 	local box = W.Inset(f)
-	box:SetPoint("TOPLEFT", 0, -28)
+	box:SetPoint("TOPLEFT", 0, -GH.TOOLBAR_H)
 	box:SetSize(300, 428)
 	f.listBox = box
 	f.listTitle = W.Text(box, "GameFontNormal", L.AUD_LIST_TITLE)
@@ -516,7 +528,7 @@ local function BuildAudit(tab, page)
 	f.onlyYou:SetPoint("TOPRIGHT", -6, -8)
 	f.onlyYou:SetWidth(140)
 	local res = W.Inset(f)
-	res:SetPoint("TOPLEFT", 308, -28)
+	res:SetPoint("TOPLEFT", 308, -GH.TOOLBAR_H)
 	res:SetPoint("BOTTOMRIGHT", 0, 0)
 	f.res = res
 	f.heads = {}
@@ -961,10 +973,7 @@ end
 function GH:DrawRaidPlanPages(tab, sel)
 	if not tab.plan then return false end
 	local officer = IsOfficerMe() and self:FeatureOn("raid")
-	if tab.side.buttons.audit then
-		tab.side.buttons.audit:SetShown(officer)
-		if sel == "audit" and not officer then sel = "raid"; tab.side:Select("raid") end
-	end
+	if sel == "audit" and not officer then sel = "raid"; tab.side:Select("raid") end
 	tab.plan:SetShown(sel == "plan")
 	tab.audit:SetShown(sel == "audit")
 	if sel == "plan" then self:DrawRaidPlanPage(tab) return true end

@@ -1,37 +1,26 @@
--- Guild Hub: the /ghub window (frame, title, tab bar, saved position) and the minimap button.
+-- Guild Hub: the /ghub window (frame, title, side menu, saved position) and the minimap button.
 local _, ns = ...
 local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
--- 1046: room for the RANK and GROUP columns; 524 = 56 title bar + tab row, 460 pages, 8 border
-local WIDTH, HEIGHT = 1046, 524
-local TAB_LINE = -58 -- the tabs' bottom edge: 2 px into the page's inset, so the selected tab merges with it
-local PAGE_TOP = -56 -- the pages (and their insets) start here
+-- 1046 x 572: the side menu (UI\Menu.lua) on the left, the page's title and the page right of it
+local WIDTH, HEIGHT = 1046, 572
+local PAGE_TOP = -42 -- a page starts under its title: first its toolbar strip, then its boxes
 ------------------------------------------------------------------------
--- Tab registry (0.6.0-beta.3). Each page registers itself (its own file):
---   GH:RegisterTab{ key, order, label = Locale key, sub = Locale key (subtitle), feature = key (the
---     tab shows only while that feature is on), tip = Locale key (1.0.0-beta.2: the tab's one-line
---     tooltip), build = fn(GH, page) (once, on first show),
---     show = fn(GH, page) (every show), eager = true (built with the window), noTab = true (a page
---     without a tab: Settings, opened by the gear) }
--- At most 6 tabs (plan sec. 1); the right end of the tab row stays free (>= 200 px) for the later
--- global search. Tabs are made when the window is first made (every file has loaded by then).
+-- Page frames. Each registers itself (its own file):
+--   GH:RegisterTab{ key, sub = Locale key (subtitle), feature = key (the frame can be opened only while
+--     that feature is on), build = fn(GH, page) (once, on first show),
+--     show = fn(GH, page) (every show), eager = true (built with the window), noTab = true (not in
+--     the menu: Settings, its own button) }
+-- Where a frame's pages stand in the menu is in UI\Menu.lua (GH.PLACES).
 ------------------------------------------------------------------------
-local MAX_TABS = 6
-GH.TAB_MAX, GH.TAB_FREE_PX = MAX_TABS, 200
-GH.TOOLBAR_H = 26 -- a page's toolbar strip (search, sort, ...) above its list; the tab row holds only tabs
+GH.TOOLBAR_H = 32 -- a page's toolbar strip (search, sort, ...) above its list
+GH.PAGE_W, GH.PAGE_H = WIDTH - 8 - GH.MENU_W - 4 - 8, HEIGHT + PAGE_TOP - 8 -- 858 x 522
+GH.LIST_W, GH.SIDE_PANEL_X = 606, 632 -- a list page: the list, then the panel (224 wide) at its right
 GH.tabDefs, GH.tabOrder = GH.tabDefs or {}, GH.tabOrder or {}
 
 function GH:RegisterTab(def)
 	if type(def) ~= "table" or type(def.key) ~= "string" or self.tabDefs[def.key] then return false end
-	if not def.noTab then
-		local n = 0
-		for _, k in ipairs(self.tabOrder) do if not self.tabDefs[k].noTab then n = n + 1 end end
-		if n >= MAX_TABS then
-			if self.Debug then self:Debug("tab %s refused: at most %d tabs", def.key, MAX_TABS) end
-			return false
-		end
-	end
 	self.tabDefs[def.key] = def
 	self.tabOrder[#self.tabOrder + 1] = def.key
 	table.sort(self.tabOrder, function(a, b)
@@ -42,24 +31,14 @@ function GH:RegisterTab(def)
 	return true
 end
 
--- The tabs (not the tab-less pages) in order.
-function GH:TabList()
-	local r = {}
-	for _, k in ipairs(self.tabOrder) do
-		local d = self.tabDefs[k]
-		if not d.noTab then r[#r + 1] = d end
-	end
-	return r
-end
-
-GH:RegisterTab({ key = "status", order = 10, label = "TAB_STATUS", sub = "WIN_SUB", tip = "TAB_TIP_STATUS", eager = true,
+GH:RegisterTab({ key = "status", order = 10, sub = "WIN_SUB", eager = true,
 	build = function(gh, page) gh:BuildStatusTab(page) end, -- UI\StatusTab.lua (its OnUpdate stops while hidden)
 	show = function(gh) if gh.mainFrame and gh.mainFrame:IsShown() then gh:RefreshBoard(true) end end })
 GH:RegisterTab({ key = "settings", order = 99, sub = "WIN_SUB_SETTINGS", noTab = true,
 	build = function(_, page)
-		-- Settings sits in the same kind of inset as the status list, from the tab line down
+		-- Settings sits in the same kind of inset as the lists
 		local sInset = W.Inset(page)
-		sInset:SetPoint("TOPLEFT", 2, 0)
+		sInset:SetPoint("TOPLEFT", 2, -GH.TOOLBAR_H)
 		sInset:SetPoint("BOTTOMRIGHT", -2, 2)
 		page.inset = sInset
 	end,
@@ -75,118 +54,18 @@ function GH:SaveWindowPos()
 	w.point, w.x, w.y = point or "CENTER", (x or 0) * s, (y or 0) * s
 end
 
--- The window frame: Blizzard's ButtonFrameTemplate (portrait hidden, title "Guild Hub", its own
--- close button), else our plain dark box with a title text and a close button.
+-- The window (its look: W.Window, UI\Widgets.lua). f.sub = who is online, under the name in the side menu.
 local function MakeWindow()
-	local f = W.FromTemplate("Frame", "GuildHubMainFrame", UIParent, "frame")
-	if f then
-		if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
-		local portrait = W.Child(f, "PortraitContainer", "portrait")
-		if portrait then portrait:Hide() end
-		if f.SetTitle then f:SetTitle(L.WIN_TITLE) end
-		local inset = W.Child(f, "Inset")
-		if inset then inset:Hide() end -- we place our own insets
-		f.closeButton = W.Child(f, "CloseButton")
-		-- the subtitle sits in the title bar (on its TitleContainer so the border art doesn't cover it)
-		local bar = W.Child(f, "TitleContainer") or f
-		f.sub = W.Text(bar, "GameFontHighlightSmall", L.WIN_SUB) -- white: grey was hard to read on the title bar
-		f.sub:SetTextColor(W.COLOR.highlight[1], W.COLOR.highlight[2], W.COLOR.highlight[3])
-		f.sub:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -6)
-	else
-		f = CreateFrame("Frame", "GuildHubMainFrame", UIParent, "BackdropTemplate")
-		W.Skin(f, 0.97)
-		f:SetBackdropBorderColor(0.6, 0.48, 0.22, 1)
-		local title = W.Text(f, "GameFontNormal", L.WIN_TITLE)
-		title:SetPoint("TOPLEFT", 12, -8)
-		f.sub = W.Text(f, "GameFontHighlightSmall", L.WIN_SUB) -- white: grey was hard to read on the title bar
-		f.sub:SetTextColor(W.COLOR.highlight[1], W.COLOR.highlight[2], W.COLOR.highlight[3])
-		f.sub:SetPoint("LEFT", title, "RIGHT", 10, -1)
-	end
-	if not f.closeButton then
-		f.closeButton = W.TitleButton(f, "close")
-		f.closeButton:SetPoint("TOPRIGHT", 0, 0)
-	end
+	local f = W.Window("GuildHubMainFrame", 8 + GH.MENU_W - 4)
+	f.logo:SetText(L.WIN_TITLE)
+	f.sub = W.Text(f, "GameFontHighlightSmall", L.WIN_SUB)
+	f.sub:SetPoint("TOPLEFT", 14, -36)
+	f.sub:SetWidth(GH.MENU_W - 14)
+	f.sub:SetTextColor(W.COLOR.quiet[1], W.COLOR.quiet[2], W.COLOR.quiet[3])
+	f.closeButton = W.SignButton(f, "close")
+	f.closeButton:SetPoint("TOPRIGHT", -8, -13)
+	f.closeButton:SetScript("OnClick", function() f:Hide() end)
 	return f
-end
-
--- Tabs at the top, just under the title bar, sitting on the page's inset: PanelTopTabButtonTemplate
--- (selected with PanelTemplates_SetTab; its OnLoad marks it isTopTab, its art sits at the bottom of
--- the button), else plain buttons. Tabs fill from the left, each chained to the one before.
--- The first tab is anchored by its BOTTOM edge to TAB_LINE, so whatever height the template has,
--- the visible tab rests on the inset and never reaches into the title bar art.
-local function MakeTabs(f)
-	local useTpl = PanelTemplates_SetNumTabs and PanelTemplates_SetTab and W.HasTemplate(W.ART.tab)
-	f.tabs, f.Tabs = {}, {}
-	local TABS = GH:TabList()
-	f.tabList = TABS
-	for i, t in ipairs(TABS) do
-		local b = useTpl and W.FromTemplate("Button", "GuildHubMainFrameTab" .. i, f, "tab")
-		if b then
-			b:SetID(i)
-			b:SetText(L[t.label])
-			if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, b, 0) end
-		else
-			b = W.PlainButton(f, L[t.label], 90, 24, "GameFontNormal")
-		end
-		b:SetScript("OnClick", function() GH:ShowTab(t.key) end)
-		-- 1.0.0-beta.2 (Q6): one-line tooltip per tab (HookScript: the template keeps its own scripts)
-		local tip = t.tip and L[t.tip]
-		if tip then
-			b.ghTip = tip
-			b:HookScript("OnEnter", function(s)
-				GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
-				GameTooltip:AddLine(L[t.label] or "")
-				GameTooltip:AddLine(tip, 1, 0.82, 0, true)
-				GameTooltip:Show()
-			end)
-			b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-		end
-		f.tabs[t.key] = b
-		f.Tabs[i] = b
-	end
-	f.tabTemplate = useTpl and f.Tabs[1] and not f.Tabs[1].plain or false
-	if f.tabTemplate then pcall(PanelTemplates_SetNumTabs, f, #TABS) end
-	f.lastTab = f.Tabs[#TABS]
-	-- the end of the visible tabs: the Status page's search box starts right of it
-	f.tabEnd = CreateFrame("Frame", nil, f)
-	f.tabEnd:SetSize(4, 20) -- empty, no art: only an anchor
-	GH:AnchorTabs(f)
-end
-
--- Our own anchors (after SetNumTabs, which chains every tab to the one before it). Each tab sits
--- right of the last SHOWN one, so a hidden tab (a switched-off feature) leaves no gap.
-function GH:AnchorTabs(f)
-	local prev
-	for i in ipairs(f.tabList) do
-		local b = f.Tabs[i]
-		b:ClearAllPoints()
-		if prev then
-			b:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", f.tabTemplate and 3 or 6, 0)
-		else
-			b:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 14, f.tabTemplate and TAB_LINE or TAB_LINE + 4)
-		end
-		if b:IsShown() or not prev then prev = b end
-	end
-	if f.tabEnd then
-		f.tabEnd:ClearAllPoints()
-		f.tabEnd:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", 0, 0)
-	end
-end
-
--- Settings gear in the title bar, left of the "-" button (from the right: X, -, gear).
--- Click: Settings; click again while Settings shows: back to Status.
-local function MakeGear(f, mini)
-	local close = f.closeButton
-	local w = close:GetSize()
-	local gear = W.TitleButton(f, "settings", (not mini.fallback and w and w > 0) and w or nil)
-	gear:SetPoint("RIGHT", mini, "LEFT", gear.fallback and -4 or 0, 0)
-	local level = close:GetFrameLevel()
-	if level then gear:SetFrameLevel(level) end
-	gear:SetScript("OnClick", function()
-		GH:ShowTab(f.currentTab == "settings" and "status" or "settings")
-	end)
-	W.Tooltip(gear, L.SETTINGS_TIP)
-	f.gearButton = gear
 end
 
 -- Narrow screens (4:3, 5:4) or a big UI scale: UIParent can be narrower than the window. Then the
@@ -230,26 +109,16 @@ function GH:CreateMainFrame()
 	f:SetPoint(pos.point or "CENTER", UIParent, pos.point or "CENTER", pos.x or 0, pos.y or 0)
 	tinsert(UISpecialFrames, "GuildHubMainFrame") -- Esc closes it
 
-	-- mini mode button, just left of the close button, same size and art family (Blizzard red)
-	local close = f.closeButton
-	local mini = W.TitleButton(f, "condense")
-	if mini.fallback then
-		mini:SetPoint("RIGHT", close, "LEFT", -4, 0)
-	else
-		local w, h = close:GetSize()
-		if w and h and w > 0 then mini:SetSize(w, h) end
-		mini:SetPoint("RIGHT", close, "LEFT", 2, 0)
-	end
-	local level = close:GetFrameLevel() -- same layer as the close button, above the border art
-	if level then mini:SetFrameLevel(level) end
+	-- mini mode button, just left of the close button
+	local mini = W.SignButton(f, "mini")
+	mini:SetPoint("RIGHT", f.closeButton, "LEFT", -2, 0)
 	mini:SetScript("OnClick", function() GH:SetMiniMode(true) end)
 	W.Tooltip(mini, L.MINI_TIP)
 	f.miniButton = mini
-	MakeGear(f, mini)
 
-	-- pages: 1030 x 460 under the tab row
+	-- the pages, right of the menu
 	local content = CreateFrame("Frame", nil, f)
-	content:SetPoint("TOPLEFT", 8, PAGE_TOP)
+	content:SetPoint("TOPLEFT", 8 + GH.MENU_W + 4, PAGE_TOP)
 	content:SetPoint("BOTTOMRIGHT", -8, 8)
 	f.content = content
 	f.pages = {}
@@ -259,16 +128,19 @@ function GH:CreateMainFrame()
 		page:Hide()
 		f.pages[key] = page
 	end
-	MakeTabs(f) -- tabs fill from the left, in the registry's order
+	self:BuildMenu(f) -- UI\Menu.lua
+	self:BuildSearchBox(f) -- UI\SearchBox.lua
 
 	f:Hide()
 	f:SetScript("OnShow", function(s)
 		FitToScreen(s)
 		GH:RequestRoster()
 		GH:RefreshBoard(true)
+		if f.currentTab == "today" then GH.tabDefs.today.show(GH) end
 		if GH.DrawBadges then GH:DrawBadges() end -- the minimap badge only shows while the window is closed
 	end)
 	f:SetScript("OnHide", function()
+		GH:HideSearch(true)
 		GH:HideDungeonPicker()
 		if GH.lfgMatch then GH.lfgMatch:Hide() end
 		if GH.DrawBadges then GH:DrawBadges() end
@@ -288,7 +160,7 @@ function GH:CreateMainFrame()
 		if d.eager then self:BuildPage(key) end
 	end
 	self:UpdateFeatureTabs()
-	self:ShowTab("status")
+	self:ShowPage(self.HOME_PAGE)
 	return f
 end
 
@@ -309,31 +181,12 @@ function GH:TabAllowed(key)
 	return not d.feature or self:FeatureOn(d.feature)
 end
 
--- Tabs of switched-off features are hidden; the tabs right of them move left (AnchorTabs).
+-- Pages of switched-off features leave the menu; if one was open, the home page opens.
 function GH:UpdateFeatureTabs()
 	local f = self.mainFrame
 	if not f then return end
-	for _, d in ipairs(f.tabList) do
-		local on = self:TabAllowed(d.key)
-		if f.tabs[d.key] then f.tabs[d.key]:SetShown(on) end
-		if not on and f.currentTab == d.key then self:ShowTab("status") end
-	end
-	self:AnchorTabs(f)
-end
-
--- Room left at the right end of the tab row (window px; the 1.3 global search needs TAB_FREE_PX).
-function GH:TabRowFree()
-	local f = self.mainFrame
-	if not f then return nil end
-	local last
-	for _, d in ipairs(f.tabList) do
-		local b = f.tabs[d.key]
-		if b and b:IsShown() then last = b end
-	end
-	local fr = f.GetRight and f:GetRight()
-	local lr = last and last.GetRight and last:GetRight()
-	if type(fr) ~= "number" or type(lr) ~= "number" then return nil end
-	return fr - lr
+	if f.currentTab and not self:TabAllowed(f.currentTab) then self:ShowPage(self.HOME_PAGE) end
+	self:DrawMenu()
 end
 
 -- Features.lua: a feature was switched on or off.
@@ -342,36 +195,24 @@ function GH:OnFeaturesChanged()
 	if self.optionsChanged then self:optionsChanged() end
 end
 
--- Switch the window to a page ("status" or "settings" (gear)). Pages are built on first show.
+-- Shows a page frame ("status", "settings", ...); built on first show. The menu follows (GH:DrawMenu).
 function GH:ShowTab(key)
 	local f = self:CreateMainFrame()
 	if not f.pages[key] or not self:TabAllowed(key) then key = "status" end
 	f.currentTab = key
-	if self.ClearBadge then self:ClearBadge(key) end -- 1.0.0-beta.1: opening a tab clears its badge
+	if self.ClearBadge then self:ClearBadge(key) end -- 1.0.0-beta.1: opening a page clears its badge
 	self:HideDungeonPicker()
+	self:HideSearch()
 	if self.HideNameMenu then self:HideNameMenu() end
-	for i, t in ipairs(f.tabList) do
-		if not f.tabTemplate then
-			f.tabs[t.key]:SetActive(t.key == key)
-		elseif t.key == key then
-			pcall(PanelTemplates_SetTab, f, i)
-		elseif key == "settings" and PanelTemplates_DeselectTab then
-			pcall(PanelTemplates_DeselectTab, f.Tabs[i]) -- no tab is "on" while Settings shows
-		end
-	end
-	if key == "settings" then f.selectedTab = nil end -- next SetTab re-selects Status properly
 	self:BuildPage(key)
 	for _, k in ipairs(self.tabOrder) do
 		local pg = f.pages[k] -- a page registered after the window was made has no frame (never shown)
 		if pg then pg:SetShown(k == key) end
 	end
 	self:UpdateSubtitle()
-	local gear = f.gearButton
-	if gear and gear.LockHighlight then
-		if key == "settings" then gear:LockHighlight() else gear:UnlockHighlight() end
-	end
 	local d = self.tabDefs[key]
 	if d.show then d.show(self, f.pages[key]) end
+	self:DrawMenu()
 end
 
 -- 1.0.0-beta.2 (Q7): "N online · N with Guild Hub" from our copy of the guild list (no extra
@@ -399,13 +240,14 @@ function GH:UpdateSubtitle()
 	local f = self.mainFrame
 	if not (f and f.sub) then return end
 	f.sub:SetText(self:SubtitleText(f.currentTab or "status"))
+	if self.RefreshToday then self:RefreshToday() end -- every board refresh comes by here
 end
 
 -- /ghub test ui: which art this client gave the window (for bug reports).
 function GH:TestUI()
 	local f = self:CreateMainFrame()
 	local yes = function(v) return v and L.YES or L.NO end
-	self:Msg(L.TEST_UI, tostring(f.gearButton and f.gearButton.art or "?"), yes(f.ghTemplate), yes(f.tabTemplate),
+	self:Msg(L.TEST_UI, yes(f.metal), yes(self.statusTab and self.statusTab.clear and self.statusTab.clear.ghTemplate),
 		yes(self.statusTab and self.statusTab.scrollBox), yes(self.statusTab and self.statusTab.sort and self.statusTab.sort.isDropdown))
 	-- 0.4.0: art and menus the next betas want (map pins, name menu, filter buttons)
 	local function atlas(name)
@@ -435,7 +277,7 @@ function GH:ToggleMainFrame()
 	elseif f:IsShown() then
 		f:Hide()
 	else
-		self:ShowTab("status")
+		self:ShowPage(self.HOME_PAGE)
 		f:Show()
 	end
 end
@@ -449,7 +291,7 @@ function GH:SetMiniMode(on)
 	else
 		if self.miniFrame then self.miniFrame:Hide() end
 		local f = self:CreateMainFrame()
-		self:ShowTab("status")
+		self:ShowPage(self.HOME_PAGE)
 		f:Show()
 	end
 end

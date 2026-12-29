@@ -256,7 +256,8 @@ local GROUP_OF = {
 	shareInfo = "share",
 	autoActivity = "board", autoActivityInfo = "board", alertLfg = "board", alertHelp = "board", toastBudget = "board",
 	pauseAlerts = "board", muted = "board", mutedNone = "board", showNoAddon = "board", mentionNote = "board",
-	profTooltip = "prof", recipeLearnLine = "prof",
+	zoneNote = "board", altChat = "board", favNote = "board",
+	profTooltip = "prof", matTooltip = "prof", recipeLearnLine = "prof", cooldownNote = "prof",
 	mapMinimap = "map", mapHideAfk = "map", mapFindLines = "map",
 	raidRole = "raid", raidRez = "raid", raidNewIn = "features", raidAnswerAudit = "raid",
 	recruitToasts = "recruit", recruitSpot = "recruit",
@@ -382,6 +383,28 @@ BuildOptionsBase = function()
 				get = function() return GH.db.profile.mentionNote ~= false end,
 				set = function(_, v) GH.db.profile.mentionNote = v and true or false end,
 			},
+			-- the same-zone note (Features\ZoneMates.lua)
+			zoneNote = {
+				type = "toggle", order = 15.06, width = "full",
+				name = L.OPT_ZONE_NOTE, desc = L.OPT_ZONE_NOTE_DESC,
+				get = function() return GH.db.profile.zoneNote == true end,
+				set = function(_, v) GH.db.profile.zoneNote = v and true or false end,
+			},
+			-- a favourite logs in (Features\Favourites.lua)
+			favNote = {
+				type = "toggle", order = 15.065, width = "full",
+				name = L.OPT_FAV_NOTE, desc = L.OPT_FAV_NOTE_DESC,
+				get = function() return GH.db.profile.favNote == true end,
+				set = function(_, v) GH.db.profile.favNote = v and true or false end,
+			},
+			-- the main's name in your own guild chat window (Features\Links.lua)
+			altChat = {
+				type = "toggle", order = 15.07, width = "full",
+				name = L.OPT_ALT_CHAT, desc = L.OPT_ALT_CHAT_DESC,
+				get = function() return GH.db.profile.altChat ~= false end,
+				set = function(_, v) GH.db.profile.altChat = v and true or false; GH:UpdateLinkChat() end,
+				disabled = function() return not GH:CanUse("alts") end,
+			},
 			-- 1.0.0-beta.1 calm alerts (UI\Toasts.lua)
 			toastBudget = {
 				type = "toggle", order = 15.1, width = "full",
@@ -430,6 +453,20 @@ BuildOptionsBase = function()
 				name = L.OPT_PROFTIP, desc = L.OPT_PROFTIP_DESC,
 				get = function() return GH.db.profile.profTooltip end,
 				set = function(_, v) GH.db.profile.profTooltip = v end,
+			},
+			-- what guild crafters use a material for (Features\Materials.lua)
+			matTooltip = {
+				type = "toggle", order = 19.55, width = "full",
+				name = L.OPT_MATTIP, desc = L.OPT_MATTIP_DESC,
+				get = function() return GH.db.profile.matTooltip ~= false end,
+				set = function(_, v) GH.db.profile.matTooltip = v and true or false end,
+			},
+			-- one note when your own cooldown is over (Features\Cooldowns.lua)
+			cooldownNote = {
+				type = "toggle", order = 19.7, width = "full",
+				name = L.OPT_CD_NOTE, desc = L.OPT_CD_NOTE_DESC,
+				get = function() return GH.db.profile.cooldownNote == true end,
+				set = function(_, v) GH.db.profile.cooldownNote = v and true or false end,
 			},
 			officerHeader = { type = "header", order = 20, name = L.OPT_OFFICER_HDR },
 			officerInfo = {

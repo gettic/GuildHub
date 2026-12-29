@@ -154,7 +154,7 @@ function GH:ToastNext()
 end
 
 ------------------------------------------------------------------------
--- Badges: a 14 px overlay on a tab's top-right corner and on the minimap button. The tab's text and
+-- Badges: a 14 px overlay on a menu button and on the minimap button. The button's text and
 -- width never change (ui round 2, row 9).
 ------------------------------------------------------------------------
 function GH:AddBadge(key, n)
@@ -192,18 +192,23 @@ end
 
 function GH:DrawBadges()
 	local f = self.mainFrame
-	if f and f.tabs then
+	if f and self.menu then
 		f.badgeParts = f.badgeParts or {}
-		for key, tabButton in pairs(f.tabs) do
+		for key in pairs(self.tabDefs) do
 			local n = self.badges[key] or 0
+			local owner = self:MenuButtonFor(key)
 			local b = f.badgeParts[key]
-			if n > 0 and not b then
-				b = PlaceBadge(tabButton, f)
+			if n > 0 and owner and not b then
+				b = PlaceBadge(owner, f)
 				f.badgeParts[key] = b
 			end
 			if b then
+				if owner then
+					b:ClearAllPoints()
+					b:SetPoint("RIGHT", owner, "RIGHT", -10, 0)
+				end
 				b:SetCount(n)
-				b:SetShown(n > 0 and tabButton:IsShown())
+				b:SetShown(n > 0 and owner ~= nil and owner:IsShown())
 			end
 		end
 	end

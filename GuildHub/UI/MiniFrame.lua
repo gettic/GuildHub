@@ -73,7 +73,7 @@ local function FillMiniRow(r, d)
 		r.header:SetTextColor(c[1], c[2], c[3])
 		return
 	end
-	r.name:SetText(U.ClassColored(d.name, d.class))
+	r.name:SetText(GH:ListName(d.name, d.class))
 	r.lvl:SetText(tostring(d.level or "?"))
 	r.status:SetText(d.status) -- cleaned text from others, never contains | codes
 	r.time:SetText(d.since and U.Duration(d.since) or "")

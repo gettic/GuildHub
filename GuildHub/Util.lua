@@ -59,7 +59,7 @@ end
 
 -- Always "Name-Realm".
 function U.FullName(name)
-	if type(name) ~= "string" or name == "" then return nil end
+	if type(name) ~= "string" or issecret(name) or name == "" then return nil end
 	if strfind(name, "-", 1, true) then return name end
 	local realm = U.MyRealm()
 	if not realm then return nil end

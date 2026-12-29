@@ -218,7 +218,7 @@ function GH:FindTonightEvent()
 					end
 				end
 				if best then
-					best.untilStart = best.start - base
+					best.untilStart, best.foundAt = best.start - base, GetTime()
 					best.raid = self:RaidFromTitle(best.title)
 					return best
 				end
@@ -228,13 +228,18 @@ function GH:FindTonightEvent()
 	return nil, "none"
 end
 
+-- Seconds until the event starts, now (negative = it has started). It was worked out when the calendar was read.
+function GH:EventUntil(ev)
+	return (ev.untilStart or 0) - (ev.foundAt and GetTime() - ev.foundAt or 0)
+end
+
 -- Which answer buttons work: "signup" (a sign-up event), "invite" (an invited event) or nil, why.
 function GH:EventAnswerKind(ev)
 	if not ev then return nil, "noevent" end
 	if ev.calendarType ~= "GUILD_EVENT" then return nil, "announce" end
 	if ev.modStatus == "CREATOR" then return nil, "creator" end
 	if ev.locked then return nil, "locked" end
-	if (ev.untilStart or 0) < -3600 then return nil, "past" end
+	if self:EventUntil(ev) < -3600 then return nil, "past" end
 	if ev.inviteType == 1 then return "signup" end -- Enum.CalendarInviteType.Signup
 	if ev.inviteStatus ~= nil and RSVP_OK[ev.inviteStatus] then return "invite" end
 	return nil, "cant"
@@ -540,7 +545,9 @@ local function InRaidGroup() return IsInRaid and IsInRaid() and true or false en
 local function InAnyGroup() return (IsInGroup and IsInGroup()) and true or false end
 local function EventSoon()
 	local ev = GH.tonight and GH.tonight.event
-	return ev and (ev.untilStart or 0) < 12 * 3600 and (ev.untilStart or 0) > -3 * 3600 or false
+	if not ev then return false end
+	local left = GH:EventUntil(ev)
+	return left < 12 * 3600 and left > -3 * 3600
 end
 
 feat.myStatus = {

@@ -884,7 +884,8 @@ local function FindInviter(joiner)
 	local short = U.ShortName(joiner)
 	for i = 1, math.min(n, 50) do
 		local okE, ty, p1, p2, _, y, mo, d = pcall(GetGuildEventInfo, i)
-		if okE and ty == "invite" and not U.IsSecret(p2) and type(p2) == "string" and U.ShortName(p2) == short
+		local hidden = U.IsSecret(ty) or U.IsSecret(y) or U.IsSecret(mo) or U.IsSecret(d)
+		if okE and not hidden and ty == "invite" and not U.IsSecret(p2) and type(p2) == "string" and U.ShortName(p2) == short
 			and (y or 0) == 0 and (mo or 0) == 0 and (d or 0) <= 1 and type(p1) == "string" and not U.IsSecret(p1) then
 			return U.ShortName(p1)
 		end

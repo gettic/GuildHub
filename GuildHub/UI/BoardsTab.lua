@@ -9,12 +9,12 @@ local _, ns = ...
 local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
-local SIDE_W = 160
-local X0 = SIDE_W + 10           -- content left edge on the page
-local CONTENT_W = 1030 - X0 - 2  -- 858
+local X0 = 0
+local CONTENT_W = GH.PAGE_W
 local TABLE_W = CONTENT_W - 30
 local ROW_H = 20
 local VIEWS = { "ready", "lockouts", "resist", "makeup", "tonight" }
+local MEMBER_VIEWS = { "ready", "lockouts", "resist" } -- the page "Who is ready"; the other two are pages of their own
 local LOCKED_VIEWS = { ready = true, lockouts = true, resist = true }
 GH.BOARD_VIEWS = VIEWS
 
@@ -231,6 +231,16 @@ end
 
 local function ViewLabel(v) return L.RAID_VIEW_FMT:format(L["RAID_VIEW_" .. v:upper()] or v) end
 
+-- Blizzard's own calendar (a click only).
+function GH:OpenGameCalendar()
+	if InCombatLockdown and InCombatLockdown() then return end
+	if type(ToggleCalendar) == "function" then pcall(ToggleCalendar)
+	elseif C_AddOns and C_AddOns.LoadAddOn then
+		pcall(C_AddOns.LoadAddOn, "Blizzard_Calendar")
+		if type(Calendar_Toggle) == "function" then pcall(Calendar_Toggle) end
+	end
+end
+
 local function BuildToolbar(tab, page)
 	local bar = CreateFrame("Frame", nil, page)
 	bar:SetPoint("TOPLEFT", X0, 0)
@@ -240,7 +250,7 @@ local function BuildToolbar(tab, page)
 	local view = W.Dropdown(bar, 150)
 	if view then
 		view:SetupMenu(function(_, root)
-			for _, v in ipairs(VIEWS) do
+			for _, v in ipairs(MEMBER_VIEWS) do
 				root:CreateRadio(L["RAID_VIEW_" .. v:upper()], function() return GH.db.profile.raidView == v end,
 					function() GH:SetRaidView(v) end)
 			end
@@ -249,8 +259,8 @@ local function BuildToolbar(tab, page)
 		view = Btn(bar, "", 150, function()
 			local cur = GH.db.profile.raidView
 			local idx = 1
-			for i, v in ipairs(VIEWS) do if v == cur then idx = i end end
-			GH:SetRaidView(VIEWS[idx % #VIEWS + 1])
+			for i, v in ipairs(MEMBER_VIEWS) do if v == cur then idx = i end end
+			GH:SetRaidView(MEMBER_VIEWS[idx % #MEMBER_VIEWS + 1])
 		end)
 	end
 	view:SetPoint("LEFT", 4, 0)
@@ -302,7 +312,7 @@ local function BuildToolbar(tab, page)
 	tab.shareText:SetPoint("RIGHT", -6, 0)
 	-- Makeup: level switch
 	tab.lvl60 = Btn(bar, L.RAID_MK_60, 90, function() GH.db.profile.raidMakeup60 = true; GH:DrawBoardsTab() end)
-	tab.lvl60:SetPoint("LEFT", view, "RIGHT", 12, 0)
+	tab.lvl60:SetPoint("LEFT", 4, 0)
 	tab.lvl50 = Btn(bar, L.RAID_MK_50, 90, function() GH.db.profile.raidMakeup60 = false; GH:DrawBoardsTab() end)
 	tab.lvl50:SetPoint("LEFT", tab.lvl60, "RIGHT", 4, 0)
 	tab.mkCount = W.Text(bar, "GameFontHighlightSmall")
@@ -322,22 +332,16 @@ local function BuildToolbar(tab, page)
 			GH:PickTonightRaid(GH.RAIDS[idx % #GH.RAIDS + 1].d)
 		end)
 	end
-	raidDD:SetPoint("LEFT", view, "RIGHT", 12, 0)
+	raidDD:SetPoint("LEFT", 4, 0)
 	tab.raidDD = raidDD
-	tab.openCal = Btn(bar, L.TN_OPEN_CAL, 120, function()
-		if InCombatLockdown and InCombatLockdown() then return end
-		if type(ToggleCalendar) == "function" then pcall(ToggleCalendar)
-		elseif C_AddOns and C_AddOns.LoadAddOn then
-			pcall(C_AddOns.LoadAddOn, "Blizzard_Calendar")
-			if type(Calendar_Toggle) == "function" then pcall(Calendar_Toggle) end
-		end
-	end)
+	tab.openCal = Btn(bar, L.TN_OPEN_CAL, 120, function() GH:OpenGameCalendar() end)
 	tab.openCal:SetPoint("LEFT", raidDD, "RIGHT", 10, 0)
 	tab.refresh = Btn(bar, L.TN_REFRESH, 90, function() GH:RefreshTonight("refresh"); GH:DrawBoardsTab() end)
 	tab.refresh:SetPoint("LEFT", tab.openCal, "RIGHT", 6, 0)
 	tab.refresh:SetScript("OnEnter", function(s)
 		GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
 		GameTooltip:AddLine(L.TN_REFRESH_TIP, 1, 1, 1, true)
+		if s.extraTip then GameTooltip:AddLine(s.extraTip, 0.8, 0.8, 0.8, true) end
 		local left = GH:TonightCooldown()
 		if left > 0 then GameTooltip:AddLine(L.TN_REFRESH_WAIT:format(math.ceil(left)), 1, 0.3, 0.3) end
 		GameTooltip:Show()
@@ -362,7 +366,7 @@ end
 local function BuildRaidPage(tab, page)
 	local inset = W.Inset(page)
 	inset:SetPoint("TOPLEFT", X0, -GH.TOOLBAR_H)
-	inset:SetPoint("BOTTOMRIGHT", -2, 24)
+	inset:SetPoint("BOTTOMRIGHT", -2, 28)
 	tab.inset = inset
 	local tbl = W.Table(inset, {
 		width = TABLE_W, rowH = ROW_H, height = 360,
@@ -460,119 +464,15 @@ local function DrawCheckEnch(gh, tab, view, locked)
 	end
 end
 
-local function BuildTonight(tab, page)
-	local f = CreateFrame("Frame", nil, tab.inset)
-	f:SetAllPoints()
-	tab.tonight = f
-	-- event card (left)
-	local card = W.Inset(f)
-	card:SetPoint("TOPLEFT", 8, -8)
-	card:SetSize(520, 132)
-	f.card = card
-	f.icon = card:CreateTexture(nil, "ARTWORK")
-	f.icon:SetTexture(W.ART.calendar)
-	f.icon:SetSize(40, 40)
-	f.icon:SetPoint("TOPLEFT", 10, -10)
-	f.title = W.Text(card, "GameFontNormalLarge")
-	f.title:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 10, 0)
-	f.title:SetWidth(450)
-	f.when = W.Text(card, "GameFontHighlightSmall")
-	f.when:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
-	f.by = W.Text(card, "GameFontDisableSmall")
-	f.by:SetPoint("TOPLEFT", f.when, "BOTTOMLEFT", 0, -3)
-	f.answer = W.Text(card, "GameFontNormal")
-	f.answer:SetPoint("TOPLEFT", 12, -78)
-	f.yes = Btn(card, L.TN_SIGNUP, 100, function() GH:AnswerEvent("yes") end)
-	f.yes:SetPoint("BOTTOMLEFT", 12, 10)
-	f.maybe = Btn(card, L.TN_TENTATIVE, 100, function() GH:AnswerEvent("maybe") end)
-	f.maybe:SetPoint("LEFT", f.yes, "RIGHT", 6, 0)
-	f.no = Btn(card, L.TN_DECLINE, 100, function() GH:AnswerEvent("no") end)
-	f.no:SetPoint("LEFT", f.maybe, "RIGHT", 6, 0)
-	f.why = W.Text(card, "GameFontDisableSmall")
-	f.why:SetPoint("LEFT", f.no, "RIGHT", 10, 0)
-	f.why:SetWidth(180)
-	f.why:SetWordWrap(true)
-	-- counts (right)
-	local counts = W.Inset(f)
-	counts:SetPoint("TOPLEFT", card, "TOPRIGHT", 8, 0)
-	counts:SetPoint("BOTTOMLEFT", card, "BOTTOMRIGHT", 8, 0)
-	counts:SetPoint("RIGHT", -8, 0)
-	f.counts = counts
-	f.countText = W.Text(counts, "GameFontHighlightSmall")
-	f.countText:SetPoint("TOPLEFT", 10, -10)
-	f.countText:SetWidth(270)
-	f.countText:SetWordWrap(true)
-	f.countNote = W.Text(counts, "GameFontDisableSmall")
-	f.countNote:SetPoint("BOTTOMLEFT", 10, 8)
-	f.countNote:SetWidth(270)
-	f.countNote:SetWordWrap(true)
-	-- summon queue
-	f.queueHead = W.Text(f, "GameFontNormal")
-	f.queueHead:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 2, -8)
-	local q = W.Table(f, { width = TABLE_W, rowH = ROW_H, height = 170, onEnter = RowEnter,
-		setupRow = function(r)
-			GH:NameMenuOnRow(r, function(s) return s.data and not s.data.header and s.data.name or nil end, "boards")
-		end })
-	q.frame:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -28)
-	q.frame:SetPoint("BOTTOMRIGHT", -8, 40)
-	q:SetColumns({
-		{ key = "name", label = L.RAID_COL_NAME, w = 160, fill = NameFill },
-		{ key = "role", label = L.RAID_COL_ROLE, w = 50, fill = function(c, r) W.CellRoles(c, r.role) end },
-		{ key = "zone", label = L.RAID_COL_ZONE, w = 190, fill = function(c, r) W.CellText(c, r.zone or "?", { 0.8, 0.8, 0.8 }) end },
-		{ key = "need", label = L.TN_COL_NEED, w = 110, align = "CENTER",
-			fill = function(c, r) if r.need then W.CellText(c, L.TN_YES, ORANGE) elseif not r.addon then W.CellText(c, "-", GREY) end end },
-		{ key = "click", label = L.TN_COL_CLICK, w = 100, align = "CENTER",
-			fill = function(c, r) if r.click then W.CellText(c, L.TN_YES, GREEN) elseif not r.addon then W.CellText(c, "-", GREY) end end },
-		{ key = "note", label = L.TN_COL_NOTE, w = 210,
-			fill = function(c, r)
-				if not r.addon then W.CellText(c, L.TN_NOTE_NOADDON, GREY)
-				elseif r.late then W.CellText(c, L.TN_NOTE_LATE, YELLOW) end
-			end },
-	})
-	f.queue = q
-	-- Me: ticks
-	local me = CreateFrame("Frame", nil, f)
-	me:SetPoint("BOTTOMLEFT", 8, 6)
-	me:SetPoint("BOTTOMRIGHT", -8, 6)
-	me:SetHeight(28)
-	f.me = me
-	local lbl = W.Text(me, "GameFontNormal", L.TN_ME)
-	lbl:SetPoint("LEFT", 4, 0)
-	local function Tick(text, bitv, prev, w)
-		local cb = W.CheckButton(me, text, w)
-		cb:SetPoint("LEFT", prev, "RIGHT", 10, 0)
-		cb:SetScript("OnClick", function() GH:SetRaidTick(bitv, not GH:RaidTick(bitv)) end)
-		return cb
-	end
-	f.tSummon = Tick(L.TICK_SUMMON, GH.TK.summon, lbl, 110)
-	f.tClick = Tick(L.TICK_CLICK, GH.TK.click, f.tSummon, 170)
-	f.tLate = Tick(L.TICK_LATE, GH.TK.late, f.tClick, 100)
-	W.Tooltip(f.tSummon, L.TICK_SUMMON_TIP)
-	W.Tooltip(f.tClick, L.TICK_CLICK_TIP)
-	W.Tooltip(f.tLate, L.TICK_LATE_TIP)
-	f.meNote = W.Text(me, "GameFontDisableSmall", L.TN_ME_NOTE)
-	f.meNote:SetPoint("RIGHT", -4, 0)
-	f.meNote:SetWidth(260)
-	f.meNote:SetWordWrap(true)
-	f:Hide()
-end
-
 function GH:BuildBoardsTab(page)
 	local tab = { page = page }
 	self.boardsTab = tab
-	-- 1.0.3: "Raid plan" (everyone) and "Addon check" (officers only; hidden for members) under Raid
-	tab.side = W.SideList(page, { { key = "raid", label = L.BOARDS_RAID }, { key = "plan", label = L.BOARDS_PLAN },
-		{ key = "audit", label = L.BOARDS_AUDIT } }, function(key) GH:ShowBoard(key) end)
-	tab.side:SetPoint("TOPLEFT", 2, 0)
-	tab.side:SetPoint("BOTTOMLEFT", 2, 24)
-	tab.side:SetWidth(SIDE_W)
-	tab.more = W.Text(tab.side, "GameFontDisableSmall", L.BOARDS_MORE)
-	tab.more:SetPoint("TOPLEFT", 12, -104)
-	tab.more:SetWidth(SIDE_W - 20)
-	tab.more:SetWordWrap(true)
+	-- its pages in the menu: "raid" (Tonight, Who is ready, Makeup: the views), "plan", "audit" (officers)
+	tab.side = GH:MenuSide("boards", function(key) GH:ShowBoard(key) end)
+	tab.side.selected = "raid"
 	BuildToolbar(tab, page)
 	BuildRaidPage(tab, page)
-	BuildTonight(tab, page)
+	self:BuildTonightPage(tab, page) -- UI\TonightPage.lua
 	if GH.BuildRaidPlanPages then GH:BuildRaidPlanPages(tab, page) end -- UI\RaidPlanPage.lua
 	-- while shown: redraw every 10 s (lockout timers, durability); the guild list every 15 s
 	page:SetScript("OnUpdate", function(_, elapsed)
@@ -606,6 +506,7 @@ function GH:SetRaidView(v)
 	self.db.profile.raidView = v
 	if v == "tonight" then self:RefreshTonight("open") end
 	self:DrawBoardsTab()
+	self:DrawMenu()
 end
 
 -- Opens the window on a board ("raid").
@@ -637,6 +538,7 @@ local function DrawToolbar(gh, tab, view)
 	local p = gh.db.profile
 	local member = LOCKED_VIEWS[view] and true or false
 	tab.view:SetLabel(ViewLabel(view))
+	tab.view:SetShown(member)
 	tab.roleLabel:SetShown(member)
 	if tab.roleChips then
 		local cur = gh:OwnRole() or ""
@@ -675,70 +577,6 @@ local function DrawToolbar(gh, tab, view)
 	end
 end
 
-local function DrawTonight(gh, tab)
-	local f = tab.tonight
-	local t = gh.tonight
-	local ev = t.event
-	if ev then
-		f.title:SetText(ev.title)
-		local when = date("%a %d %b · %H:%M", ev.start)
-		local rel = ev.untilStart >= 0 and L.TN_STARTS_IN:format(U.Duration(ev.untilStart))
-			or L.TN_STARTED:format(U.Duration(-ev.untilStart))
-		f.when:SetText(L.TN_WHEN:format(when, rel))
-		local kindText = ev.inviteType == 1 and L.TN_KIND_SIGNUP or (ev.calendarType == "GUILD_ANNOUNCEMENT" and L.TN_KIND_ANNOUNCE or L.TN_KIND_INVITE)
-		f.by:SetText(ev.creator and L.TN_BY:format(ev.creator, kindText) or kindText)
-	else
-		f.title:SetText(t.why == "nocal" and L.TN_NOCAL or L.TN_NONE)
-		f.when:SetText(t.why == "nocal" and "" or L.TN_NONE_SUB)
-		f.by:SetText("")
-	end
-	local kind, why = gh:EventAnswerKind(ev)
-	local cur = ev and gh.CAL_STATUS[ev.inviteStatus or -1]
-	if t.answered then cur = t.answered end
-	f.answer:SetText(L.TN_YOUR_ANSWER:format(cur and L["TN_ANS_" .. cur:upper()] or L.TN_ANS_NONE))
-	for _, k in ipairs({ "yes", "maybe", "no" }) do
-		local b = f[k]
-		local can = kind ~= nil and (k == "yes" or kind == "signup" or kind == "invite")
-		Enable(b, can)
-		b:SetActive(cur == k)
-	end
-	f.why:SetText(kind and "" or (L.TN_WHY[why or "noevent"] or ""))
-	-- counts
-	local c = t.counts
-	local lines = {}
-	if not ev then
-		lines[1] = ""
-	elseif not c then
-		lines[1] = L.TN_COUNTS_WAIT
-	elseif c.unavailable then
-		lines[1] = L.TN_COUNTS_UNAVAILABLE
-	else
-		lines[1] = L.TN_COUNTS:format(c.yes, c.maybe, c.no, c.standby, gh:LateCount())
-		lines[2] = L.TN_BYROLE:format(c.byRole.t, c.byRole.h, c.byRole.d, c.byRole.u)
-	end
-	f.countText:SetText(table.concat(lines, "\n"))
-	f.countNote:SetText(ev and L.TN_COUNTS_NOTE or "")
-	-- summon queue
-	local rows, away = gh:BuildSummonRows()
-	local raid = gh:TonightRaid()
-	if rows then
-		for _, r in ipairs(rows) do
-			if r.header then r.header = L["TN_GROUP_" .. r.header:upper()] or r.header end
-			if not gh:CanUse("raid") and not r.header and r.name ~= gh:MyName() then r.need, r.click, r.late, r.role = nil, nil, nil, nil end
-		end
-		f.queueHead:SetText(away > 0 and L.TN_QUEUE_HEAD:format(away, raid.name) or L.TN_QUEUE_ALL:format(raid.name))
-		f.queue:SetRows(rows, true)
-		f.queue:SetEmpty(#rows == 0 and L.TN_QUEUE_EMPTY or nil)
-	else
-		f.queueHead:SetText(L.TN_QUEUE_TITLE)
-		f.queue:SetRows({}, true)
-		f.queue:SetEmpty(L.TN_NORAID)
-	end
-	f.tSummon:SetActive(gh:RaidTick(gh.TK.summon))
-	f.tClick:SetActive(gh:RaidTick(gh.TK.click))
-	f.tLate:SetActive(gh:RaidTick(gh.TK.late))
-end
-
 function GH:DrawBoardsTab(keepPlace)
 	local tab = self.boardsTab
 	if not tab then return end
@@ -770,8 +608,10 @@ function GH:DrawBoardsTab(keepPlace)
 	tab.logStrip:SetShown(logger and true or false)
 	tab.table.frame:SetPoint("BOTTOMRIGHT", -8, (logger and 32 or 4) + (view == "makeup" and 24 or 0))
 	if tn then
-		DrawTonight(self, tab)
-		tab.footer:SetText(L.TN_FOOTER)
+		tab.inset:Hide()
+		tab.footer:Hide()
+		self:DrawTonightPage()
+		self:DrawPageTitle()
 		return
 	end
 	if locked then
@@ -816,7 +656,7 @@ function GH:DrawBoardsTab(keepPlace)
 end
 
 -- Tab registry (UI\MainFrame.lua): the fifth tab, while the raid feature is on.
-GH:RegisterTab({ key = "boards", order = 50, label = "TAB_BOARDS", sub = "WIN_SUB_BOARDS", tip = "TAB_TIP_BOARDS",
+GH:RegisterTab({ key = "boards", order = 50, sub = "WIN_SUB_BOARDS",
 	feature = "raid",
 	build = function(gh, page) gh:BuildBoardsTab(page) end,
 	show = function(gh) gh:ShowBoard(gh.boardsTab and gh.boardsTab.side.selected or "raid") end })

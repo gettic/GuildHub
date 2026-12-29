@@ -9,7 +9,6 @@ local _, ns = ...
 local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
-local SIDE_W = 160
 local LEFT_X, RIGHT_X = 12, 440
 local TEXT_W = 400
 local ROW_H = 18
@@ -74,6 +73,7 @@ local function ResetDraft(t)
 	local need, cls = GH:RecruitNeeds()
 	t.draft = CopyNeeds({ need = need, cls = cls, post = p.post, f = p.f })
 	t.draftV = p.v or 0
+	t.lastErr = nil -- an old "not saved" reason doesn't belong to the fresh draft
 	t.text:SetText(p.ad or "")
 	t.dcBox:SetText(p.dc or "")
 	t.dirty = false
@@ -490,16 +490,10 @@ local function BuildMembers(page)
 	local t = {}
 	GH.recruitTab = t
 	-- everyone: Overview, New members (R6); officers: Ad builder (R5), Officer lists (R2), Suggestions & trials (R3)
-	t.side = W.SideList(page, { { key = "recruit", label = L.REC_SIDE_RECRUIT }, { key = "newmem", label = L.REC_SIDE_NEWMEM },
-		{ key = "adbuild", label = L.REC_SIDE_ADBUILD }, { key = "officer", label = L.REC_SIDE_OFFICER },
-		{ key = "trials", label = L.REC_SIDE_TRIALS } },
-		function() GH:DrawRecruitPage() end)
-	t.side:SetPoint("TOPLEFT", 2, 0)
-	t.side:SetPoint("BOTTOMLEFT", 2, 2)
-	t.side:SetWidth(SIDE_W)
-	t.side:Select("recruit")
+	t.side = GH:MenuSide("members", function() GH:DrawRecruitPage() end)
+	t.side.selected = "recruit"
 	local area = W.Inset(page)
-	area:SetPoint("TOPLEFT", t.side, "TOPRIGHT", 4, 0)
+	area:SetPoint("TOPLEFT", 2, 0)
 	area:SetPoint("BOTTOMRIGHT", -2, 2)
 	t.area = area
 	-- everything of the page sits on one frame, hidden as a whole when the page can't be used
@@ -742,10 +736,9 @@ function GH:DrawRecruitPage()
 	-- R2: the side list's "Officer lists" only for officers
 	-- R3: and "Suggestions & trials"; R5: and "Ad builder". R6: "New members" for everyone.
 	for _, key in ipairs({ "officer", "trials", "adbuild" }) do
-		if t.side.buttons[key] then t.side.buttons[key]:SetShown(on and officer) end
 		if t.side.selected == key and not (on and officer) then t.side:Select("recruit") end
 	end
-	if t.side.buttons.newmem then t.side.buttons.newmem:SetShown(on) end
+	self:DrawMenu()
 	local sel = t.side.selected
 	local offPage = on and (sel == "officer" or sel == "trials")
 	local adPage = on and sel == "adbuild" and t.adBody ~= nil
@@ -774,7 +767,7 @@ function GH:ShowMembersTab(page)
 end
 
 -- Tab registry (UI\MainFrame.lua): the Recruiting tab (key "members"), after the Map tab.
-GH:RegisterTab({ key = "members", order = 40, label = "TAB_MEMBERS", sub = "WIN_SUB_MEMBERS", tip = "TAB_TIP_MEMBERS", feature = "recruit",
+GH:RegisterTab({ key = "members", order = 40, sub = "WIN_SUB_MEMBERS", feature = "recruit",
 	show = function(gh, page) gh:ShowMembersTab(page) end })
 
 ------------------------------------------------------------------------
@@ -942,7 +935,7 @@ function GH:OpenRecruitPage(key)
 	if InCombatLockdown() then return end
 	if self.miniFrame and self.miniFrame:IsShown() then self.miniFrame:Hide() end
 	local f = self:CreateMainFrame()
-	if not (f.tabs and f.tabs.members) then return end
+	if not self:TabAllowed("members") then return end
 	f:Show()
 	self:ShowTab("members")
 	local t = self.recruitTab

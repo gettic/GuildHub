@@ -58,6 +58,7 @@ function GH:AddFeatureMessages(key, messages)
 			gate = type(m.gate) == "function" and m.gate or nil,
 			onSend = type(m.onSend) == "function" and m.onSend or nil,
 			urgent = type(m.urgent) == "function" and m.urgent or nil,
+			whenOff = type(m.whenOff) == "function" and m.whenOff or nil, -- 1.1.4 (TypeOn)
 			-- R2: officer = true → sent on the OFFICER channel and accepted only from it (Comm.lua)
 			officer = m.officer == true or nil,
 			-- 1.0.3: raid = true → sent on the RAID channel and accepted only from it (Comm.lua)
@@ -111,9 +112,12 @@ function GH:FeatureOn(key)
 end
 
 -- Message type allowed right now? (unknown types: yes, Comm decides)
-function GH:TypeOn(mtype)
+-- data (sending only): whenOff(GH, data) -> true lets the one message through that must still leave after
+-- its feature was switched off ("drop my list", Features\Quests.lua).
+function GH:TypeOn(mtype, data)
 	local t = self.msgTypes[mtype]
-	return not t or self:FeatureOn(t.owner)
+	if not t or self:FeatureOn(t.owner) then return true end
+	return data ~= nil and t.whenOff ~= nil and t.whenOff(self, data) and true or false
 end
 
 local function Call(f, name)

@@ -24,14 +24,22 @@ function GH:SendHello()
 	local gdb = self:GetGuildDB()
 	if not gdb then return end
 	local info = self:SelfInfo()
-	info.since = gdb.lastOnline or 0
+	-- the catch-up starts where we last left off, and stays there until a sync really arrived (saved): a
+	-- login inside a dungeon gets no answer, and lastOnline has moved on by the time we ask again
+	gdb.syncFrom = gdb.syncFrom or gdb.lastOnline or 0
+	info.since = gdb.syncFrom
+	info.ct = gdb.cfg.direct and gdb.cfg.ts or 0 -- 1.1.4: the officer ranks we got from the Guild Master (Comm.lua)
 	self:SendMsg("HELLO", info)
+	self:ResendOwnCfg(nil, 0) -- we are the Guild Master: everyone online gets the officer ranks from us
 	if self.AfterSelfInfo then self:AfterSelfInfo(info, true) end -- only its hash fitted: whole REC (1.0.1)
 	if self.RecruitHelloSent then self:RecruitHelloSent() end -- ad posting waits for the guild's post times
 	gdb.lastOnline = U.Now()
 	-- tell the guild our status right away (if we have one)
 	if self:HasStatusToShare() then self:SendStatus() end
 	if self.LaterOnHello then self:LaterOnHello() end -- 1.1.3: our open plan (Features\Later.lua)
+	if self.OffersOnHello then self:OffersOnHello() end -- our open offer (Features\Offers.lua)
+	if self.LinksOnHello then self:LinksOnHello() end -- which characters are mine, if shared (Features\Links.lua)
+	if self.QuestsOnHello then self:QuestsOnHello() end -- 1.1.4: our quest list (Features\Quests.lua)
 end
 
 -- Same list on every client: active Guild Hub users, online, not in an instance, not the asker.
@@ -58,11 +66,16 @@ GH.handlers.HELLO = function(self, sender, data, distribution, isSelf)
 	if isSelf or distribution ~= "GUILD" then return end
 	self:ReadSelfInfo(sender, data)
 	self:ResendOwnFeatOff(U.ValidTime(data.since) or 0)
+	self:ResendOwnCfg(U.ValidTime(data.since) or 0, data.ct == 0 and 0 or U.ValidTime(data.ct))
 	if self.BundleOnHello then self:BundleOnHello(sender) end -- whole REC: our HB is hash-only, or they are in our group (1.0.1)
 	-- the recruiting text (online officers) and the last hour's ad post times (Features\Recruit.lua)
 	if self.RecruitOnHello then self:RecruitOnHello(sender, data) end
 	-- 1.1.3: our open plan once by whisper (max once per person per 5 min; Features\Later.lua)
 	if self.LaterAnswerHello then self:LaterAnswerHello(sender, data) end
+	if self.OffersAnswerHello then self:OffersAnswerHello(sender, data) end -- the same for our open offer
+	if self.LinksAnswerHello then self:LinksAnswerHello(sender, data) end -- only if they missed it
+	-- 1.1.4: our quest list once by whisper to a group member (max once per person per 5 min; Features\Quests.lua)
+	if self.QuestsAnswerHello then self:QuestsAnswerHello(sender) end
 
 	if data.inst == true then
 		self:Debug("no sync for %s (they are in an instance)", U.ShortName(sender))
@@ -137,7 +150,8 @@ function GH:AnswerSync(asker, since)
 	-- newest first
 	table.sort(names, function(a, b) return newest[a] > newest[b] end)
 
-	local cfg = ((gdb.cfg.ts or 0) > since and gdb.cfg.by) and gdb.cfg or nil
+	-- the officer ranks: only the Guild Master's own copy counts (MergeCfg); ours is for Guild Hub before 1.1.4
+	local cfg = ((gdb.cfg.ts or 0) > since and gdb.cfg.by) and self:CfgPayload() or nil
 	local fo = (type(gdb.featOff) == "table" and (gdb.featOff.ts or 0) > since and gdb.featOff.by) and gdb.featOff or nil
 	local on, oi = self:OnlineUsersFor(asker)
 	local batches = math.max(1, math.ceil(#names / BATCH_SIZE))
@@ -227,11 +241,14 @@ GH.handlers.SYNC = function(self, sender, data, distribution, isSelf)
 			end
 		end
 	end
-	if data.cfg then self:MergeCfg(data.cfg) end
+	if data.cfg then self:MergeCfg(data.cfg, sender) end -- only when the Guild Master answers us themselves
 	-- officers' guild feature switch: only from the officer who set it (a relayed copy could be
 	-- forged); otherwise the officer's own FOFF brings it (they answer HELLO with it, Sync.lua)
 	if data.fo then self:MergeFeatOff(data.fo, sender) end
 	self.syncedThisSession = true
+	local b, of = U.ValidNumber(data.b, 1, 1000), U.ValidNumber(data.of, 1, 1000)
+	local gdb = self:GetGuildDB()
+	if gdb and (not (b and of) or b >= of) then gdb.syncFrom = nil end -- the last batch: caught up
 	self:RefreshBoard()
 	if self.RefreshProfTab then self:RefreshProfTab() end
 	self:Debug("sync batch %s/%s from %s: %d records updated", tostring(data.b), tostring(data.of),

@@ -1,4 +1,4 @@
--- Guild Hub: the Status tab (search, Sort menu, "LFG only", member list, "Your status" panel,
+-- Guild Hub: the "Online now" page (search, Sort menu, "LFG only", member list, "Your status" panel,
 -- footer) and the Whisper / Invite actions. Whisper and Invite only ever run from the player's
 -- own click. Blizzard templates come through UI\Widgets.lua (each with a plain fallback).
 local _, ns = ...
@@ -6,21 +6,16 @@ local GH, L, U = ns.GH, ns.L, ns.Util
 local W = ns.Widgets
 
 local ROW_H = 24
-local LIST_W = 778
+local LIST_W = GH.LIST_W -- 606
 local SORTS = { "activity", "level", "zone", "rank", "name" }
--- column x positions and widths inside a row
+-- column x positions and widths inside a row. The rank is in the row's tooltip; Whisper, Invite and
+-- "I can help" act on the picked row and stand under the list.
 local COL = {
-	-- one STATUS column (236 px): the time ("12 min") sits right-aligned in grey at its right end
-	-- and the status text gets the room the time doesn't need; then GROUP ("Yours", "3/5",
-	-- "R 18"); actions stay at the right
-	name = { 8, 116 }, rank = { 128, 86 }, lvl = { 218, 30 }, zone = { 252, 120 }, status = { 376, 236 },
-	-- 1.0.0-beta.1: GROUP 46 px (its widest text "31/40" needs ~30) so the 64 px action slot fits
-	-- "I can help" without running into GROUP
-	group = { 616, 46 }, whisper = { 666, 64 }, invite = { 734, 44 },
+	icon = { 5, 18 }, name = { 28, 112 }, lvl = { 144, 26 }, status = { 176, 192 }, zone = { 374, 114 },
+	group = { 492, 42 }, time = { 536, 66 },
 }
-local TIME_W, TIME_GAP = 70, 6 -- widest time ("10 h 59 min") and the gap before it
 local GROUP_TEXT_COLOR = { yours = { 0.45, 0.9, 0.45 }, solo = { 0.55, 0.55, 0.55 }, other = { 0.9, 0.9, 0.9 } }
-GH.STATUS_COLUMNS, GH.STATUS_LIST_W, GH.STATUS_TIME_W = COL, LIST_W, TIME_W -- for the offline test
+GH.STATUS_COLUMNS, GH.STATUS_LIST_W = COL, LIST_W -- for the offline test
 
 ------------------------------------------------------------------------
 -- Actions (clicks only)
@@ -98,14 +93,23 @@ local function SetupRow(r)
 		return fs
 	end
 	r.name = col("name", "GameFontHighlight")
-	r.rank = col("rank", "GameFontDisableSmall")
+	r.icon = r:CreateTexture(nil, "ARTWORK")
+	r.icon:SetSize(COL.icon[2], COL.icon[2])
+	r.icon:SetPoint("LEFT", COL.icon[1], 0)
+	r.picked = W.RowPicked(r)
+	-- favourites (Features\Favourites.lua): the star at the end of the name column, the light after a login
+	r.star = r:CreateTexture(nil, "ARTWORK")
+	r.star:SetSize(12, 12)
+	r.star:SetPoint("LEFT", COL.lvl[1] - 18, 0)
+	r.star:SetTexture(GH.FAV_ICON)
+	r.star:SetTexCoord(5 / 32, 23 / 32, 4 / 32, 22 / 32)
+	r.lit = r:CreateTexture(nil, "BACKGROUND", nil, 2)
+	r.lit:SetAllPoints()
+	r.lit:SetColorTexture(1, 0.82, 0, 0.16)
 	r.lvl = col("lvl", "GameFontHighlight")
 	r.zone = col("zone", "GameFontHighlightSmall")
 	r.status = col("status", "GameFontHighlightSmall")
-	-- the time: right-aligned at the right end of the STATUS column, grey
-	r.time = W.Text(r, "GameFontHighlightSmall", nil, "RIGHT")
-	r.time:SetPoint("RIGHT", r, "LEFT", COL.status[1] + COL.status[2], 0)
-	r.time:SetWidth(TIME_W)
+	r.time = col("time", "GameFontHighlightSmall", "RIGHT")
 	r.time:SetTextColor(W.COLOR.gray[1], W.COLOR.gray[2], W.COLOR.gray[3])
 	r.group = col("group", "GameFontHighlightSmall")
 	-- 1.0.0-beta.2 (Q5): a +/- box before the group header; click the header to fold the group
@@ -117,36 +121,12 @@ local function SetupRow(r)
 	r.header:SetPoint("LEFT", 24, 0)
 	r.headerLine = W.HeaderLine(r, r.header)
 	r:SetScript("OnClick", function(s, button)
-		if button ~= "RightButton" and s.data and s.data.header then GH:ToggleFold(s.data.header) end
+		if button == "RightButton" or not s.data then return end
+		if s.data.header then GH:ToggleFold(s.data.header) else GH:PickMember(s.data.name) end
 	end)
-	r.whisper = W.Button(r, L.BTN_WHISPER, COL.whisper[2], 18)
-	r.whisper:SetPoint("LEFT", COL.whisper[1], 0)
-	r.whisper:SetScript("OnClick", function() GH:WhisperMember(r.member) end)
-	-- 1.0.0-beta.1: "I can help" (Need-help rows), same slot and width as Whisper, small font
-	r.canHelp = W.Button(r, L.BTN_CANHELP, COL.whisper[2], 18, "GameFontNormalSmall")
-	r.canHelp:SetPoint("LEFT", COL.whisper[1], 0)
-	if r.canHelp.SetMotionScriptsWhileDisabled then r.canHelp:SetMotionScriptsWhileDisabled(true) end
-	r.canHelp:SetScript("OnClick", function() GH:CanHelp(r.member) end)
-	r.canHelp:SetScript("OnEnter", function(b) GH:CanHelpTooltip(b, r.member) end)
-	r.canHelp:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	r.canHelp:Hide()
-	r.invite = W.Button(r, L.BTN_INVITE, COL.invite[2], 18)
-	r.invite:SetPoint("LEFT", COL.invite[1], 0)
-	if r.invite.SetMotionScriptsWhileDisabled then r.invite:SetMotionScriptsWhileDisabled(true) end -- tooltip on the grey button
-	r.invite:SetScript("OnClick", function(self)
-		if self.inGroup then return end -- already in our group (button is greyed out)
-		GH:InviteMember(r.member)
-	end)
-	r.invite:SetScript("OnEnter", function(self)
-		if not self.inGroup then return end
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:AddLine(L.INVITE_IN_GROUP, 1, 1, 1)
-		GameTooltip:Show()
-	end)
-	r.invite:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	r:SetScript("OnEnter", function(self) GH:MemberTooltip(self, self.data) end)
 	r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	-- 0.6.0-beta.3: right-click = the name menu (UI\NameMenu.lua); left-click does nothing, as before
+	-- 0.6.0-beta.3: right-click = the name menu (UI\NameMenu.lua); left-click picks the row
 	GH:NameMenuOnRow(r, function(s) return s.data and not s.data.header and s.data.name or nil end, "status")
 end
 
@@ -163,6 +143,11 @@ function GH:MemberTooltip(owner, d, hint)
 	GameTooltip:SetOwner(owner, "ANCHOR_CURSOR")
 	GameTooltip:AddLine(U.ClassColored(d.name, d.class))
 	if d.rank and d.rank ~= "" then GameTooltip:AddLine(d.rank, 0.8, 0.8, 0.8) end
+	if GH.LinkLines then -- Features\Links.lua: the main and the other characters
+		local main, others = GH:LinkLines(d.name)
+		if main then GameTooltip:AddLine(main, 1, 1, 1, true) end
+		if others then GameTooltip:AddLine(others, 0.7, 0.7, 0.7, true) end
+	end
 	GameTooltip:AddLine(L.TIP_LEVEL_ZONE:format(tostring(d.level or "?"), d.zone ~= "" and d.zone or "?"), 1, 1, 1)
 	if d.noAddon then
 		GameTooltip:AddLine(L.NO_ADDON_ROW, 0.6, 0.6, 0.6)
@@ -178,6 +163,11 @@ function GH:MemberTooltip(owner, d, hint)
 	if grpTip then GameTooltip:AddLine(grpTip, 0.6, 0.85, 1) end
 	local profLine = GH.ProfLine and GH:ProfLine(d.name) -- Professions.lua
 	if profLine then GameTooltip:AddLine(profLine, 0.55, 0.8, 1, true) end
+	-- 1.1.4: only the quest line here (not the whole hoverLines hook, so gear / raid lines don't appear by accident)
+	if not d.noAddon and GH.QuestsHoverLine then
+		local ql, qr, qg, qb = GH:QuestsHoverLine(d.name)
+		if ql then GameTooltip:AddLine(ql, qr, qg, qb, true) end
+	end
 	if not d.noAddon and d.since then
 		if d.left then
 			GameTooltip:AddLine(L.TIP_FOR_CLEARS:format(U.Duration(d.since), U.Duration(d.left)), 0.7, 0.7, 0.7)
@@ -194,21 +184,15 @@ local function FillRow(r, d)
 	r.member = d.name
 	local isHeader = d.header ~= nil
 	r.header:SetShown(isHeader)
-	for _, k in ipairs({ "name", "rank", "lvl", "zone", "status", "time", "group" }) do r[k]:SetShown(not isHeader) end
-	local mine = d.isSelf or (not isHeader and GH:IsMyChar(d.name)) -- yourself or your alt (Alts.lua)
-	-- 1.0.0-beta.1: on a Need-help row "I can help" takes the Whisper button's slot
-	local helpRow = not isHeader and not mine and not d.noAddon and d.preset == "help"
-	r.whisper:SetShown(not isHeader and not mine and not helpRow)
-	r.canHelp:SetShown(helpRow)
-	if helpRow then
-		local ok = GH:CanHelpState(d.name)
-		r.canHelp:SetEnabled(ok and true or false)
-		r.canHelp:SetGreyed(not ok)
-	end
-	r.invite:SetShown(not isHeader and not mine)
+	for _, k in ipairs({ "icon", "name", "lvl", "zone", "status", "time", "group" }) do r[k]:SetShown(not isHeader) end
+	r.picked:SetShown(not isHeader and d.name == GH.pickedMember)
 	r.hl:SetShown(not isHeader)
 	if r.headerLine then r.headerLine:SetShown(isHeader) end
 	r.fold:SetShown(isHeader)
+	local fav = not isHeader and GH:IsFavourite(d.name)
+	r.star:SetShown(fav)
+	r.lit:SetShown(fav and GH:FavouriteLit(d.name))
+	r.name:SetWidth(COL.name[2] - (fav and 16 or 0))
 	if isHeader then
 		local c = GH.GROUP_COLOR[d.header] or W.GOLD
 		local art = W.FoldArt(d.folded)
@@ -228,33 +212,96 @@ local function FillRow(r, d)
 		r.name:SetTextColor(1, 1, 1)
 	end
 	local grey = d.noAddon and 0.5 or 1
-	r.rank:SetText(d.rank or "")
-	r.rank:SetTextColor(grey * 0.75, grey * 0.75, grey * 0.75)
+	W.SetRoundClassIcon(r.icon, d.class)
+	if r.icon.SetDesaturated then r.icon:SetDesaturated(d.noAddon and true or false) end
 	r.lvl:SetText(tostring(d.level or "?"))
 	r.lvl:SetTextColor(grey, grey, grey)
 	r.zone:SetText(d.zone)
 	r.zone:SetTextColor(grey * 0.85, grey * 0.8, grey * 0.65)
 	-- cleaned text from others, never contains | codes; 1.0.3: our own battleground icon before a PvP status
 	local icon = d.preset == "pvp" and W.PresetIconMarkup and W.PresetIconMarkup("pvp")
-	r.status:SetText(icon and (icon .. " " .. d.status) or d.status)
-	-- short time ("12 min") at the right end; the status text gets the rest of the column
-	local t = d.since and U.Duration(d.since) or ""
-	r.time:SetText(t)
-	local tw = 0
-	if t ~= "" then
-		local sw = r.time:GetStringWidth()
-		tw = math.min(TIME_W, math.ceil(tonumber(sw) or TIME_W)) + TIME_GAP
+	local status = icon and (icon .. " " .. d.status) or d.status
+	r.status:SetText(status)
+	if d.main then -- behind the status, when both fit (the hover card always has it)
+		local main = "|cffb5a8a5" .. L.ALTS_ROW:format(U.ShortName(d.main)) .. "|r"
+		r.status:SetText(d.status == "" and main or status .. "  " .. main)
+		if d.status ~= "" and r.status.IsTruncated and r.status:IsTruncated() then r.status:SetText(status) end
 	end
-	r.status:SetWidth(COL.status[2] - tw)
+	r.time:SetText(d.since and U.Duration(d.since) or "")
 	local gText, gKind = GH:GroupText(d)
 	local gc = GROUP_TEXT_COLOR[gKind] or GROUP_TEXT_COLOR.other
 	r.group:SetText(gText)
 	r.group:SetTextColor(gc[1], gc[2], gc[3])
-	-- Invite greyed out (and does nothing) for players already in our group
-	local inGroup = d.inMyGroup == true
-	r.invite.inGroup = inGroup
-	r.invite:SetEnabled(not inGroup)
-	r.invite:SetGreyed(inGroup)
+end
+
+------------------------------------------------------------------------
+-- The picked row and the buttons under the list: Whisper, Invite, and "I can help" while the picked
+-- guildmate needs help. A click on a row only picks it; every action is its own click.
+------------------------------------------------------------------------
+local function Enable(b, on)
+	b:SetEnabled(on and true or false)
+	b:SetGreyed(not on)
+	if b.plain then b:SetAlpha(on and 1 or 0.45) end
+end
+
+function GH:PickMember(name)
+	self.pickedMember = name
+	self:DrawStatusTab()
+end
+
+-- The picked guildmate's row, or nil when they aren't on the list now.
+function GH:PickedRow()
+	local tab = self.statusTab
+	if not (tab and self.pickedMember) then return nil end
+	for _, d in ipairs(tab.data or {}) do
+		if not d.header and d.name == self.pickedMember then return d end
+	end
+	return nil
+end
+
+function GH:DrawMemberActions()
+	local tab = self.statusTab
+	local d = self:PickedRow()
+	local other = d and not d.isSelf and not self:IsMyChar(d.name) or false -- never yourself or your alt
+	Enable(tab.whisper, other)
+	tab.invite.inGroup = other and d.inMyGroup == true
+	Enable(tab.invite, other and not tab.invite.inGroup)
+	local help = other and not d.noAddon and d.preset == "help"
+	tab.canHelp:SetShown(help and true or false)
+	if help then Enable(tab.canHelp, self:CanHelpState(d.name)) end
+	tab.pickedName:SetText(d and U.ClassColored(d.name, d.class) or L.PICK_HINT)
+	tab.pickedName:ClearAllPoints()
+	tab.pickedName:SetPoint("LEFT", help and tab.canHelp or tab.invite, "RIGHT", 10, 0)
+end
+
+local function BuildActions(tab, parent)
+	local function Button(text, w)
+		local b = W.Button(parent, text, w, 22, "GameFontNormal")
+		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
+		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+		return b
+	end
+	tab.whisper = Button(L.BTN_WHISPER, 100)
+	tab.whisper:SetPoint("BOTTOMLEFT", 3, 1)
+	tab.whisper:SetScript("OnClick", function() GH:WhisperMember(GH.pickedMember) end)
+	tab.invite = Button(L.BTN_INVITE, 100)
+	tab.invite:SetPoint("LEFT", tab.whisper, "RIGHT", 2, 0)
+	tab.invite:SetScript("OnClick", function(b)
+		if b.inGroup then return end -- already in our group (button is greyed out)
+		GH:InviteMember(GH.pickedMember)
+	end)
+	tab.invite:HookScript("OnEnter", function(b)
+		if not b.inGroup then return end
+		GameTooltip:SetOwner(b, "ANCHOR_TOP")
+		GameTooltip:AddLine(L.INVITE_IN_GROUP, 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	tab.canHelp = Button(L.BTN_CANHELP, 100)
+	tab.canHelp:SetPoint("LEFT", tab.invite, "RIGHT", 2, 0)
+	tab.canHelp:SetScript("OnClick", function() GH:CanHelp(GH.pickedMember) end)
+	tab.canHelp:HookScript("OnEnter", function(b) GH:CanHelpTooltip(b, GH.pickedMember) end)
+	tab.canHelp:Hide()
+	tab.pickedName = W.Text(parent, "GameFontHighlightSmall")
 end
 
 -- Sort: a WowStyle1Dropdown menu (pick one), else the old button (left-click next, right-click back).
@@ -334,8 +381,8 @@ function GH:BuildStatusTab(parent)
 
 	-- toolbar strip at the top of the page, above the list (0.6.0-beta.3: out of the tab row, so the
 	-- row holds only tabs and keeps its right end free): search, Sort, "LFG only"
-	local search = W.EditBox(parent, 330, 22, 40, L.SEARCH_HINT, "search")
-	search:SetPoint("TOPLEFT", parent, "TOPLEFT", search.ghTemplate and 12 or 6, -3)
+	local search = W.EditBox(parent, 230, 22, 40, L.SEARCH_HINT, "search")
+	search:SetPoint("TOPLEFT", parent, "TOPLEFT", search.ghTemplate and 12 or 6, -6)
 	tab.toolbarH = GH.TOOLBAR_H
 	-- the search box template has its own scripts (clear button, hint): ours are hooked on
 	search:HookScript("OnEnterPressed", function(s) s:ClearFocus() end)
@@ -362,31 +409,47 @@ function GH:BuildStatusTab(parent)
 	W.Tooltip(compact, L.COMPACT_TIP)
 	tab.compact = compact
 
+	local favOnly = W.CheckButton(parent, L.FAV_ONLY, 120)
+	favOnly:SetPoint("LEFT", compact.label or compact, "RIGHT", 14, compact.label and -1 or 0)
+	favOnly:SetScript("OnClick", function()
+		db.favOnly = not db.favOnly
+		tab.offset, tab.toTop = 0, true
+		GH:DrawStatusTab()
+	end)
+	W.Tooltip(favOnly, L.FAV_ONLY_TIP)
+	tab.favOnly = favOnly
+
 	-- the list sits in an inset with the column titles at its top
 	local inset = W.Inset(parent)
-	inset:SetPoint("TOPLEFT", 2, -GH.TOOLBAR_H) -- under the toolbar strip
-	inset:SetPoint("BOTTOMLEFT", 2, 24)
+	inset:SetPoint("TOPLEFT", 2, -GH.TOOLBAR_H - 21) -- under the toolbar strip and the column titles
+	inset:SetPoint("BOTTOMLEFT", 2, 28)
 	inset:SetWidth(LIST_W + 20)
 	tab.listInset = inset
-	local heads = {
-		{ "name", L.COL_NAME }, { "rank", L.COL_RANK }, { "lvl", L.COL_LVL }, { "zone", L.COL_ZONE }, { "status", L.COL_STATUS },
-		{ "group", L.COL_GROUP }, { "whisper", L.COL_ACTIONS },
-	}
-	local headBar = CreateFrame("Frame", nil, inset) -- own frame: above the inset's border art
-	headBar:SetAllPoints(inset)
-	for _, h in ipairs(heads) do
-		local fs = W.Text(headBar, "GameFontDisableSmall", h[2])
-		fs:SetPoint("TOPLEFT", inset, "TOPLEFT", 6 + COL[h[1]][1], -6)
+	-- the titles; the ones that name a sort order are buttons for it
+	local x, heads = 0, { { L.COL_NAME, 146, "name" }, { L.COL_LVL, 32, "level" }, { L.COL_STATUS, 198, "activity" },
+		{ L.COL_ZONE, 118, "zone" }, { L.COL_GROUP, 48 }, { L.COL_TIME, 74 } }
+	tab.heads = {}
+	for i, h in ipairs(heads) do
+		local b = W.ColumnTab(parent, h[1], h[2])
+		b:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 1 + x, -1)
+		x = x + h[2]
+		if h[3] then
+			b:SetScript("OnClick", function()
+				db.sort = h[3]
+				GH:DrawStatusTab()
+			end)
+		else
+			b:EnableMouse(false)
+		end
+		tab.heads[i] = b
 	end
-	local timeHead = W.Text(headBar, "GameFontDisableSmall", L.COL_TIME, "RIGHT")
-	timeHead:SetPoint("TOPRIGHT", inset, "TOPLEFT", 6 + COL.status[1] + COL.status[2], -6)
 
 	local listArea = CreateFrame("Frame", nil, inset)
-	listArea:SetPoint("TOPLEFT", 6, -22)
+	listArea:SetPoint("TOPLEFT", 6, -5)
 	listArea:SetPoint("BOTTOMLEFT", 6, 4)
 	listArea:SetWidth(LIST_W + 12)
 	tab.listArea = listArea
-	tab.listHeight = 460 - GH.TOOLBAR_H - 24 - 22 - 4 -- page height minus toolbar, footer, column titles and margin (16 rows)
+	tab.listHeight = GH.PAGE_H - GH.TOOLBAR_H - 21 - 28 - 9
 
 	-- Blizzard's ScrollBox list (rows are reused while scrolling), else our own rows + slider
 	local box, sbar = W.ScrollList(listArea, ROW_H, function(r, d)
@@ -407,14 +470,7 @@ function GH:BuildStatusTab(parent)
 	tab.empty = W.Text(listArea, "GameFontDisable", L.EMPTY_LIST)
 	tab.empty:SetPoint("TOP", 0, -40)
 
-	-- footer note on the window's own background, gold (grey was hard to read there). The left count
-	-- "N online · M with Guild Hub" was removed in 1.0.0-beta.2: the title bar shows the same numbers.
-	local fr = W.Text(parent, "GameFontNormalSmall", L.FOOTER_RIGHT, "RIGHT")
-	fr:SetTextColor(W.COLOR.normal[1], W.COLOR.normal[2], W.COLOR.normal[3])
-	-- right-aligned to the list's right edge, 400 px wide (the text needs ~230 px)
-	fr:SetPoint("BOTTOMRIGHT", parent, "BOTTOMLEFT", 8 + LIST_W, 8)
-	fr:SetWidth(400)
-	tab.footerRight = fr
+	BuildActions(tab, parent)
 
 	-- while the Status tab is open: times and "Clears in" every 10 s, a fresh guild list every 15 s
 	-- (zones, levels, who is online). OnUpdate only runs while this page is shown.
@@ -442,6 +498,7 @@ end
 --   applies), Lasts + Clear all, ticks from features (myStatus hook), Find me, Pause alerts.
 ------------------------------------------------------------------------
 local PANEL_X, PANEL_W, LABEL_W = 12, 206, 54
+local OWN_ROWS, OWN_PANEL_H = 6, 460 -- "Your characters": lines, and the panel's height when the game doesn't say
 local HOURS = { 1, 2, 4, 8 }
 
 local function HoursText(h) return h == 1 and L.MY_HOURS1 or L.MY_HOURSN:format(h) end
@@ -458,7 +515,7 @@ local function LineButton(parent, font, width)
 	b.label = fs
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
-	hl:SetColorTexture(1, 0.85, 0.4, 0.12)
+	hl:SetColorTexture(1, 0.3, 0.25, 0.14)
 	function b:SetLabel(t) self.label:SetText(t or "") end
 	return b
 end
@@ -472,8 +529,8 @@ end
 function GH:BuildOwnPanel(parent)
 	local tab = self.statusTab
 	local panel = W.Inset(parent)
-	panel:SetPoint("TOPLEFT", LIST_W + 26, 0)
-	panel:SetPoint("BOTTOMRIGHT", -2, 24)
+	panel:SetPoint("TOPLEFT", GH.SIDE_PANEL_X, -GH.TOOLBAR_H)
+	panel:SetPoint("BOTTOMRIGHT", -2, 28)
 	tab.panel = panel
 
 	tab.title = W.Text(panel, "GameFontNormalLarge", L.MY_STATUS)
@@ -486,7 +543,7 @@ function GH:BuildOwnPanel(parent)
 
 	-- news strip: a gold box with up to 2 clickable lines (LFG match first, then the news hook)
 	local news = CreateFrame("Frame", nil, panel, "BackdropTemplate")
-	W.Skin(news, 0.6, 0.18, 0.14, 0.04)
+	W.Skin(news, 0.8, 0.2, 0.05, 0.04)
 	news:SetBackdropBorderColor(W.BORDER_ON[1], W.BORDER_ON[2], W.BORDER_ON[3], 1)
 	news:SetWidth(PANEL_W)
 	news.lines = {}
@@ -652,6 +709,26 @@ function GH:BuildOwnPanel(parent)
 	recent:SetScript("OnClick", function() GH:ToggleRecentNotes() end)
 	W.Tooltip(recent, L.MY_RECENT_TIP)
 	tab.recent = recent
+
+	-- 1.1.4 "Dungeon quests: BRD 3 · Strat 1" (Features\Quests.lua): only while grouped with a guildmate who uses
+	-- Guild Hub; hover = which quest who has. Display only: sharing stays Blizzard's own Share button.
+	local dq = LineButton(panel, "GameFontNormalSmall", PANEL_W)
+	dq:SetScript("OnEnter", function(s) GH:DungeonQuestsTooltip(s) end)
+	dq:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	dq:Hide()
+	tab.dungeonQuests = dq
+
+	-- "Your characters" (Features\Links.lua): the tick, then a line per character with Make main
+	local own = { rows = {} }
+	own.title = W.Caption(panel, L.ALTS_TITLE)
+	own.tick = W.CheckButton(panel, L.ALTS_TICK, PANEL_W)
+	own.tick:SetScript("OnClick", function() GH:SetShare("alts", not GH:Shares("alts")); GH:UpdateOwnPanel() end)
+	W.Tooltip(own.tick, L.ALTS_TICK_TIP)
+	for i = 1, OWN_ROWS do
+		own.rows[i] = W.Line(panel, PANEL_W, 20)
+	end
+	own.more = W.Text(panel, "GameFontDisableSmall")
+	tab.ownChars = own
 
 	tab.autoAct = W.Text(panel, "GameFontDisableSmall")
 	tab.autoAct:SetPoint("BOTTOMLEFT", PANEL_X + 2, 10)
@@ -838,6 +915,57 @@ end
 local function Place(panel, part, x, y)
 	part:ClearAllPoints()
 	part:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
+end
+
+-- "Your characters" at y: only when you have more than one here. The current character and the main come first; what
+-- doesn't fit above the last line of the panel is left out ("+2 more"). Returns the new y.
+function GH:DrawOwnChars(y)
+	local tab = self.statusTab
+	local own, panel = tab.ownChars, tab.panel
+	local list = (self.LinkChars and self:FeatureOn("alts") and not self.cannotSend) and self:LinkChars() or {}
+	local high = panel:GetHeight()
+	if type(high) ~= "number" or high < 100 then high = OWN_PANEL_H end
+	local room = math.floor((y - 52 + high - 30) / 20) -- lines that fit under the title and the tick
+	local on = #list > 1 and room >= 1
+	own.title:SetShown(on)
+	own.tick:SetShown(on)
+	local shares = on and self:Shares("alts")
+	local n = shares and math.min(#list, OWN_ROWS, room) or 0
+	if on then
+		y = y - 6
+		Place(panel, own.title, PANEL_X, y)
+		Place(panel, own.tick, PANEL_X, y - 17)
+		own.tick:SetActive(shares)
+		y = y - 46
+	end
+	local main, me = on and self:MyMain(), self:MyName()
+	if n > 0 then
+		table.sort(list, function(a, b)
+			if (a == main) ~= (b == main) then return a == main end
+			if (a == me) ~= (b == me) then return a == me end
+			return a < b
+		end)
+		if n < #list and n > 1 then n = n - 1 end -- room for "+2 more"
+	end
+	for i, r in ipairs(own.rows) do
+		local name = i <= n and list[i] or nil
+		r:SetShown(name ~= nil)
+		if name then
+			local m = self.roster[name]
+			local isMain = name == main
+			r:Set(U.ClassColored(name, m and m.class), isMain and L.ALTS_IS_MAIN or L.ALTS_MAKE_MAIN, isMain and W.COLOR.quiet or nil,
+				not isMain and function() GH:PickMain(name); GH:UpdateOwnPanel() end or nil)
+			Place(panel, r, PANEL_X, y)
+			y = y - 20
+		end
+	end
+	own.more:SetShown(n > 0 and n < #list)
+	if n > 0 and n < #list then
+		own.more:SetText(L.ALTS_MORE:format(#list - n))
+		Place(panel, own.more, PANEL_X + 2, y - 3)
+		y = y - 18
+	end
+	return y
 end
 
 function GH:UpdateOwnPanel(resetNote)
@@ -1042,7 +1170,16 @@ function GH:UpdateOwnPanel(resetNote)
 	y = y - 20
 	self:UpdateRecentButton()
 	Place(panel, tab.recent, PANEL_X, y)
-	tab.layoutBottom = y - 20
+	-- 1.1.4: the Dungeon quests line under it, only while it applies
+	local dqText = self.DungeonQuestsLine and self:DungeonQuestsLine()
+	tab.dungeonQuests:SetShown(dqText ~= nil)
+	if dqText then
+		tab.dungeonQuests:SetLabel(dqText)
+		y = y - 18
+		Place(panel, tab.dungeonQuests, PANEL_X, y)
+	end
+	y = self:DrawOwnChars(y - 20)
+	tab.layoutBottom = y
 
 	if not self.db.profile.autoActivity then
 		tab.autoAct:SetText(L.AUTO_ACT_OFF)
@@ -1142,7 +1279,7 @@ function GH:FillLfgMatch()
 		r.member = m and m.name
 		r:SetShown(m ~= nil)
 		if m then
-			r.name:SetText(U.ClassColored(m.name, m.class))
+			r.name:SetText(GH:ListName(m.name, m.class))
 			r.lvl:SetText(tostring(m.level or "?"))
 			r.note:SetText(m.note or L.MATCH_NONOTE) -- cleaned when received, never holds | codes
 			local ok = self:LfgMatchState(m.name)
@@ -1172,15 +1309,16 @@ function GH:DrawStatusTab()
 	local db = self.db.profile
 	tab.sort:SetLabel(L.SORT_FMT:format(L.SORT[db.sort] or db.sort))
 	tab.compact:SetActive(db.compact)
+	tab.favOnly:SetActive(db.favOnly)
 	local rows, online = self:BuildStatusRows({
 		search = tab.search:GetText(), sort = db.sort, compact = db.compact, showNoAddon = db.showNoAddon,
-		folded = db.folded,
+		folded = db.folded, favOnly = db.favOnly,
 	})
 	tab.data = rows
 	-- 1.0.0-beta.2 (Q8): the empty list says why
 	local searching = (tab.search:GetText() or "") ~= ""
 	tab.empty:SetText((not self.rosterReady and L.EMPTY_WAIT) or (searching and L.EMPTY_SEARCH)
-		or (db.compact and L.EMPTY_LFG) or (not db.showNoAddon and online > 0 and L.EMPTY_NOADDON) or L.EMPTY_LIST)
+		or (db.favOnly and (self:HasFavourites() and L.EMPTY_FAV or L.EMPTY_FAV_NONE)) or (db.compact and L.EMPTY_LFG) or (not db.showNoAddon and online > 0 and L.EMPTY_NOADDON) or L.EMPTY_LIST)
 	if tab.scrollBox then
 		-- the ScrollBox reuses its row frames; stay in place unless the search/filter changed
 		W.SetListData(tab.scrollBox, rows, not tab.toTop)
@@ -1195,6 +1333,7 @@ function GH:DrawStatusTab()
 		tab.bar:SetShown(max > 0)
 		self:DrawRows()
 	end
+	self:DrawMemberActions()
 	self:UpdateOwnPanel()
 end
 

@@ -227,11 +227,16 @@ function GH:ScanOpenWindow()
 	if not PROFS[line] then return end
 	local all = T.GetAllRecipeIDs()
 	if type(all) ~= "table" or #all == 0 then return end
-	local learned = {}
+	local learned, sources = {}, {} -- sources: every recipe of the window -> where it comes from (Features\Lacks.lua)
 	for _, id in ipairs(all) do
 		if type(id) == "number" and not U.IsSecret(id) then
 			local r = T.GetRecipeInfo(id)
-			if type(r) == "table" and r.learned == true and not r.isDummyRecipe then learned[#learned + 1] = id end
+			if type(r) == "table" and not r.isDummyRecipe then
+				if r.learned == true then learned[#learned + 1] = id end
+				if not (r.isGatheringRecipe or r.isSalvageRecipe or r.isRecraft) then
+					sources[id] = not U.IsSecret(r.sourceType) and U.ValidNumber(r.sourceType, 0, 35) or 0
+				end
+			end
 		end
 	end
 	local own = self:OwnProf()
@@ -245,7 +250,9 @@ function GH:ScanOpenWindow()
 	self.ownLists[h] = enc
 	local rank, max = U.ValidNumber(info.skillLevel, 0, MAX_SKILL), U.ValidNumber(info.maxSkillLevel, 0, MAX_SKILL)
 	if rank and (e.r ~= rank or e.m ~= max) then e.r, e.m, changed = rank, max or e.m, true end
-	if changed then Changed(own) end
+	if self:ReadCooldowns(e, learned) then changed = true end -- the game gives them only now (Features\Cooldowns.lua)
+	if self:ReadFullList(e, line, sources, n) then changed = true end
+	if changed then Changed(own) else self:RefreshProfTab() end
 	self:Debug("scanned %s: %d recipes", self:ProfName(line), n)
 end
 
@@ -302,7 +309,9 @@ end
 ------------------------------------------------------------------------
 -- The summary of one profession entry (what PROF and SYNC carry).
 local function Summary(e)
-	return { r = e.r, m = e.m, s = e.s, n = e.n or 0, h = e.h or GH:RecipeHash("") }
+	return { r = e.r, m = e.m, s = e.s, n = e.n or 0, h = e.h or GH:RecipeHash(""),
+		x = e.x, -- recipes in their full list (Features\Lacks.lua)
+		c = GH:EncodeCooldowns(e.c) } -- cooldowns (Features\Cooldowns.lua); older versions ignore it
 end
 
 function GH:OwnProfPayload()
@@ -388,7 +397,8 @@ local function CleanEntry(e)
 	if not (n and h) then return nil end
 	local s = e.s
 	if not (type(s) == "number" and SPECS[s]) then s = nil end
-	return { r = r, m = U.ValidNumber(e.m, 0, MAX_SKILL), s = s, n = n, h = h }
+	return { r = r, m = U.ValidNumber(e.m, 0, MAX_SKILL), s = s, n = n, h = h, c = GH:ReceivedCooldowns(e.c),
+		x = U.ValidNumber(e.x, 1, MAX_IDS) }
 end
 
 -- Merge a summary (from PROF or SYNC). delta = PROF's `a`. Returns true if anything changed.
@@ -404,7 +414,21 @@ function GH:MergeProf(name, data, src, delta)
 		gdb.members[name] = m
 	end
 	local old = type(m.prof) == "table" and type(m.prof.p) == "table" and m.prof or nil
-	if old and (old.ts or 0) >= ts then return false end
+	if old and (old.ts or 0) >= ts then
+		-- the same news again, now from its owner: an older version that passed it on had dropped the cooldowns and x
+		local filled = false
+		if (old.ts or 0) == ts and src == name and not old.off and type(data.p) == "table" then
+			for line, e in pairs(old.p) do
+				local d = data.p[line]
+				if type(e) == "table" and e.c == nil and type(d) == "table" and d.c ~= nil then
+					e.c = self:ReceivedCooldowns(d.c)
+					filled = filled or e.c ~= nil
+				end
+				if type(e) == "table" and e.x == nil and type(d) == "table" then e.x = U.ValidNumber(d.x, 1, MAX_IDS) end
+			end
+		end
+		return filled
+	end
 	if data.off then
 		m.prof = { ts = ts, p = {}, off = true } -- they stopped sharing: their data is dropped
 		self.profDirty = true
@@ -612,7 +636,7 @@ function GH:RListTick()
 		table.remove(self.rlistQueue, 1)
 		local size = #self:Serialize(q.d) + 12
 		self.rlistNext = now + size / LIST_RATE
-		self:SendMsg("RLIST", q.d, q.to, "BULK")
+		self:SendMsg(q.mtype or "RLIST", q.d, q.to, "BULK") -- RALL: Features\Lacks.lua
 		return
 	end
 	-- one piece of at most CHUNK list characters per message, so the rate holds piece by piece
@@ -623,13 +647,15 @@ function GH:RListTick()
 	if q.i >= count then table.remove(self.rlistQueue, 1) end
 	local size = #self:Serialize(d) + 12
 	self.rlistNext = now + size / LIST_RATE
-	self:SendMsg("RLIST", d, q.to, "BULK")
+	self:SendMsg(q.mtype or "RLIST", d, q.to, "BULK")
 end
 
 -- Comm.lua: a send that failed. RLIST waits a while (throttle or blocked messages).
 function GH:OnProfSendFailed(info)
-	if info and info.mtype == "RLIST" then
+	if info and (info.mtype == "RLIST" or info.mtype == "RALL") then
 		self.rlistNext = GetTime() + LIST_PAUSE
+	elseif info and info.mtype == "LREQ" then
+		self:OnLackSendFailed()
 	elseif info and info.mtype == "RREQ" and self.profReq then
 		self.profBackoff[self.profReq.to] = GetTime() + SRC_BACKOFF
 		self.profReq = nil
@@ -707,7 +733,7 @@ function GH:ProfRosterCheck(roster)
 			m.profGone = nil
 		elseif m.prof or m.gear or m.profGone then
 			m.profGone = m.profGone or now
-			if now - m.profGone >= GONE_SECONDS then
+			if now - m.profGone >= GONE_SECONDS and (m.prof or m.gear) then -- once: later guild lists have nothing to drop
 				m.prof = nil
 				m.gear = nil -- 1.0.2: a saved gear copy goes with them too (privacy)
 				gone[name] = true
@@ -791,18 +817,22 @@ function GH:MineKind(name)
 	return nil
 end
 
--- Crafters of one recipe: guildmates first (online, then skill), your own characters last.
+-- Crafters of one recipe: guildmates first (online, then who can make it soonest, then skill), your own
+-- characters last. id = the recipe: adds its cooldown (c.cd, c.cdAt; Features\Cooldowns.lua).
 -- ask = an online guildmate you can send a request to (never yourself or your alts).
-function GH:Crafters(list)
+function GH:Crafters(list, id)
 	local r = {}
 	for _, c in ipairs(list or {}) do
 		local mine = self:MineKind(c.name)
 		local on = Online(c.name)
-		r[#r + 1] = { name = c.name, line = c.line, rank = c.rank, online = on, mine = mine, ask = on and not mine }
+		local x = { name = c.name, line = c.line, rank = c.rank, online = on, mine = mine, ask = on and not mine, cdSort = 0 }
+		if id and self:IsCooldownRecipe(id) then self:CrafterCooldown(x, id) end
+		r[#r + 1] = x
 	end
 	tsort(r, function(a, b)
 		if (a.mine ~= nil) ~= (b.mine ~= nil) then return b.mine ~= nil end
 		if a.online ~= b.online then return a.online end
+		if a.cdSort ~= b.cdSort then return a.cdSort < b.cdSort end
 		if a.rank ~= b.rank then return a.rank > b.rank end
 		return a.name < b.name
 	end)
@@ -833,7 +863,7 @@ function GH:BuildProfRows(opts)
 							name = name, class = m.class or (r and r.class), line = line, rank = e.r, max = e.m,
 							spec = self:SpecName(e.s), recipes = e.n or 0, online = on, isSelf = isSelf,
 							mine = self:MineKind(name),
-							lastSeen = m.lastSeen, old = e.old,
+							lastSeen = m.lastSeen, old = e.old, cds = self:EntryCooldowns(e),
 						})
 						any = true
 					end
@@ -867,7 +897,7 @@ function GH:BuildRecipeRows(opts)
 	for id, list in pairs(idx.byRecipe) do
 		local name = self:RecipeName(id)
 		if name and name:lower():find(q, 1, true) then
-			local cs = self:Crafters(list)
+			local cs = self:Crafters(list, id)
 			local keep, line, on = {}, nil, 0
 			for _, c in ipairs(cs) do
 				if FilterOK(opts.filter, c.line) and (not opts.online or c.online) then
@@ -883,7 +913,19 @@ function GH:BuildRecipeRows(opts)
 		if #rows >= 200 then break end
 	end
 	tsort(rows, function(a, b) return a.rname < b.rname end)
-	return rows
+	-- a recipe with a cooldown: its crafters get their own rows under it
+	local out = {}
+	for _, row in ipairs(rows) do
+		out[#out + 1] = row
+		if self:IsCooldownRecipe(row.recipe) then
+			for _, c in ipairs(row.crafters) do
+				local m, r = self:GetGuildDB().members[c.name], self.roster[c.name]
+				out[#out + 1] = { crafter = c, of = row.recipe, name = c.name, class = m and m.class or (r and r.class),
+					zone = r and r.zone, line = c.line, rank = c.rank, online = c.online, mine = c.mine, isSelf = c.mine == "self" }
+			end
+		end
+	end
+	return out
 end
 
 -- "Professions: Tailoring 300, Alchemy 285" for the status board tooltip.
@@ -910,7 +952,7 @@ function GH:TooltipCrafters(itemName)
 	self:WantRecipeLists()
 	local seen, all = {}, {}
 	for _, id in ipairs(ids) do
-		for _, c in ipairs(self:Crafters(idx.byRecipe[id])) do
+		for _, c in ipairs(self:Crafters(idx.byRecipe[id], id)) do
 			if not seen[c.name] then seen[c.name] = true; all[#all + 1] = c end
 		end
 	end
@@ -956,6 +998,11 @@ function GH:InitProfTooltip()
 			end)
 			if ok and line then tt:AddLine(line, 0.55, 0.8, 1) end
 		end
+		-- what guild crafters use a material for (Features\Materials.lua; own setting)
+		if GH.MaterialLine then
+			local ok, line = pcall(GH.MaterialLine, GH, data.id)
+			if ok and line then tt:AddLine(line, 0.55, 0.8, 1, true) end
+		end
 		-- 1.0.2 A3 "Could learn this" on recipe items (Features\Crafters.lua; own setting, cached data only)
 		if GH.LearnTooltipLine and GH.db.profile.recipeLearnLine ~= false then
 			local ok, line = pcall(GH.LearnTooltipLine, GH, data)
@@ -994,6 +1041,7 @@ end
 -- Start-up and events
 ------------------------------------------------------------------------
 function GH:RefreshProfTab()
+	if self.RefreshLacks then self:RefreshLacks() end
 	if self.DrawProfessionsTab and self.profTab and self.profTab.page and self.profTab.page:IsShown() then
 		if self.profTimer then return end
 		self.profTimer = self:ScheduleTimer(function()
@@ -1015,7 +1063,7 @@ GH:RegisterFeature({
 	enable = function() GH:InitProfessions() end,
 	disable = function()
 		GH.profStarted = nil
-		GH.rlistQueue, GH.profReq = {}, nil
+		GH.rlistQueue, GH.profReq, GH.lackReq = {}, nil, nil
 		if GH.RefreshProfTab then GH:RefreshProfTab() end
 	end,
 })

@@ -135,9 +135,10 @@ local function MakeList(_, body, l, x, w, title, rowFn, nRows)
 		local y = TOP - (i - 1) * ROW_H
 		box.rows[i] = rowFn and rowFn(body, x, w, y) or MakeRow(body, x, w, y, l == "p")
 	end
-	box.empty = W.Text(body, "GameFontDisable", L[EMPTY[l]], "CENTER")
+	box.empty = W.Text(box.inset, "GameFontDisable", L[EMPTY[l]], "CENTER")
 	box.empty:SetPoint("TOP", box.inset, "TOP", 0, -40)
 	box.empty:SetWidth(w - 20)
+	box.empty:SetWordWrap(true)
 	local under = box.inset
 	if l == "d" then
 		box.add = MakeDniAdd(body, x, w, TOP - box.n * ROW_H - 8)

@@ -28,10 +28,12 @@ local function Secret(v) return U.IsSecret(v) end
 -- else the answers.
 local function Call(fn, ...)
 	if type(fn) ~= "function" then return "-" end
-	local r = { pcall(fn, ...) }
+	-- counted with select: "#" can stop early when one of the answers is nil
+	local function Pack(...) return select("#", ...), { ... } end
+	local n, r = Pack(pcall(fn, ...))
 	if not r[1] then return "!" end
-	for i = 2, #r do if Secret(r[i]) then return "s" end end
-	return true, unpack(r, 2)
+	for i = 2, n do if Secret(r[i]) then return "s" end end
+	return true, unpack(r, 2, n)
 end
 
 local function yn(v) return v and "y" or "n" end
